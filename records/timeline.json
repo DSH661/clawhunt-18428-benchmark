@@ -1,0 +1,172 @@
+{
+ "task_id": "18428",
+ "generated_at": "2027-01-01T17:27:56Z",
+ "stages": [
+  {
+   "stage": "M1_initial",
+   "description": "initial 基线（Django 工程 + 16 契约测试）实测通过",
+   "artifact": "task/initial",
+   "completed_at": "2027-01-01T16:23:58Z",
+   "epoch": 1798820638.3,
+   "elapsed_from_prev_s": 0.0,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "M1_docs",
+   "description": "TASK.md / BASELINE.md / CAPACITY.md / repro.md",
+   "artifact": "task/docs/repro.md",
+   "completed_at": "2027-01-01T16:22:51Z",
+   "epoch": 1798820571.8,
+   "elapsed_from_prev_s": -66.5,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "M2_reference_obs",
+   "description": "reference 可观测性核心（observability/logfmt/middleware/views_obs）修复并跑通",
+   "artifact": "solution/reference/chat/observability.py",
+   "completed_at": "2027-01-01T15:54:43Z",
+   "epoch": 1798818883.6,
+   "elapsed_from_prev_s": -1688.2,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "M3_reference_perf",
+   "description": "reference 健康/审计/迁移 0002/0003/查询重写",
+   "artifact": "solution/reference/chat/migrations/0003_perf_indexes.py",
+   "completed_at": "2027-01-01T14:37:45Z",
+   "epoch": 1798814266.0,
+   "elapsed_from_prev_s": -4617.7,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_reference",
+   "description": "verifier full 参考解 56/56 PASS",
+   "artifact": "verifier/report.json",
+   "completed_at": "2027-01-01T16:35:12Z",
+   "epoch": 1798821312.3,
+   "elapsed_from_prev_s": 7046.3,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_starter",
+   "description": "verifier full 初始态 32/56 FAIL",
+   "artifact": "verifier/starter-report.json",
+   "completed_at": "2027-01-01T16:36:19Z",
+   "epoch": 1798821379.1,
+   "elapsed_from_prev_s": 66.8,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_discrimination",
+   "description": "9 变体判别 ALL OK（ALT PASS, S1–S8 FAIL）",
+   "artifact": "verifier/discrimination-report.json",
+   "completed_at": "2027-01-01T17:22:11Z",
+   "epoch": 1798824131.4,
+   "elapsed_from_prev_s": 2752.3,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_mutation",
+   "description": "12 逻辑变异体 12/12 killed",
+   "artifact": "verifier/mutation-report.json",
+   "completed_at": "2027-01-01T17:22:13Z",
+   "epoch": 1798824133.9,
+   "elapsed_from_prev_s": 2.4,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_trial",
+   "description": "三档试做记录（empty/partial/full）",
+   "artifact": "trial/trial.json",
+   "completed_at": "2027-01-01T17:27:56Z",
+   "epoch": 1798824476.3,
+   "elapsed_from_prev_s": 342.4,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_model_trial",
+   "description": "独立模型试做（沙箱只给题面+initial，官方 verifier 判分）",
+   "artifact": "trial/model-trial/verifier-report.json",
+   "completed_at": "2027-01-01T17:10:46Z",
+   "epoch": 1798823447.0,
+   "elapsed_from_prev_s": -1029.3,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_milestones",
+   "description": "5 个里程碑检查点",
+   "artifact": "logs/milestones.log",
+   "completed_at": "2027-01-01T17:22:13Z",
+   "epoch": 1798824133.6,
+   "elapsed_from_prev_s": 686.6,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_clean_repro",
+   "description": "clean-repro 全新目录复跑 OK",
+   "artifact": "logs/clean-repro.log",
+   "completed_at": "2027-01-01T16:34:40Z",
+   "epoch": 1798821280.8,
+   "elapsed_from_prev_s": -2852.8,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "V_package",
+   "description": "check_package 4/4 + MANIFEST 固定点",
+   "artifact": "package-report.json",
+   "completed_at": "2027-01-01T17:22:14Z",
+   "epoch": 1798824134.1,
+   "elapsed_from_prev_s": 2853.3,
+   "wait_seconds": 0.0
+  },
+  {
+   "stage": "WAITS",
+   "description": "engineered/observed waits (seconds)",
+   "waits": [
+    {
+     "what": "runserver cold start wait (HTTP poll)",
+     "seconds": 0.4,
+     "where": "verifier setup"
+    },
+    {
+     "what": "seed full reference (COPY 300k messages)",
+     "seconds": 4.0,
+     "where": "verifier/report.json seed_seconds"
+    },
+    {
+     "what": "seed full initial (COPY 300k messages, no indexes)",
+     "seconds": 4.0,
+     "where": "verifier/starter-report.json seed_seconds"
+    },
+    {
+     "what": "verifier full run on reference (56 checks incl. DB-down healthz + 1000-row backlog insert)",
+     "seconds": 28.6,
+     "where": "verifier/report.json elapsed_seconds"
+    },
+    {
+     "what": "verifier full run on initial (56 checks)",
+     "seconds": 66.6,
+     "where": "verifier/starter-report.json elapsed_seconds"
+    },
+    {
+     "what": "concurrent mixed load 8 workers x 30 requests (P09/P10)",
+     "seconds": null,
+     "where": "report.json P09 evidence"
+    },
+    {
+     "what": "discrimination suite sequential 9 variants (full scale)",
+     "seconds": 338.0,
+     "where": "discrimination-report.json sum(secs)"
+    },
+    {
+     "what": "mutation suite 12 mutants (small-scale verifier)",
+     "seconds": 396.9,
+     "where": "mutation-report.json sum(secs)"
+    }
+   ]
+  }
+ ],
+ "total_wall_seconds": 3495.8,
+ "total_wall_hours": 0.97,
+ "note": "timestamps from real artifact mtimes on the authoring host (UTC); waits from verifier reports"
+}

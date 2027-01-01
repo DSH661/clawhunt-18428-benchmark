@@ -1,0 +1,54 @@
+{
+ "task_id": "18428",
+ "trajectory_version": 1,
+ "fields": [
+  "step",
+  "phase",
+  "action",
+  "command_or_path",
+  "started_at",
+  "ended_at",
+  "wait_seconds",
+  "token_estimate",
+  "result",
+  "evidence"
+ ],
+ "example_steps": [
+  {
+   "step": 1,
+   "phase": "M1",
+   "action": "migrate + seed initial",
+   "command_or_path": "manage.py migrate && scripts/seed.py",
+   "wait_seconds": 4.0,
+   "result": "5000/3000/12338/300000 rows; 16 tests OK",
+   "evidence": "logs/verifier-starter.log"
+  },
+  {
+   "step": 2,
+   "phase": "M2",
+   "action": "observability core: metrics/logs/trace/SLO",
+   "command_or_path": "chat/observability.py; logfmt.py; middleware.py; views_obs.py",
+   "wait_seconds": 0.0,
+   "result": "E01-E11 pass on reference",
+   "evidence": "verifier/report.json"
+  },
+  {
+   "step": 3,
+   "phase": "M3",
+   "action": "dependency-aware healthz + audit + perf indexes + N+1 rewrite",
+   "command_or_path": "chat/views.py; audit.py; migrations/0002_audit.py; 0003_perf_indexes.py",
+   "wait_seconds": 4.0,
+   "result": "P01-P12/E12/C01-C06 pass",
+   "evidence": "logs/verifier-reference.log"
+  },
+  {
+   "step": 4,
+   "phase": "M4",
+   "action": "verify + discrimination + mutation",
+   "command_or_path": "verifier/check_discrimination.py; tools/mutate_tests.py",
+   "wait_seconds": 338.0,
+   "result": "56/56 PASS, 32/56 FAIL, ALL OK, 12/12 killed",
+   "evidence": "verifier/*.json"
+  }
+ ]
+}
