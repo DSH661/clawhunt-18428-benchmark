@@ -1,0 +1,7 @@
+[1/4 task] 5/5 checks OK
+[2/4 solution] 10/10 checks OK
+[3/4 verification] 13/13 checks OK
+[4/4 provenance] 27/27 checks OK
+4/4 parts present
+manifest: not present (run tools/make_manifest.py)
+wrote package-report.json

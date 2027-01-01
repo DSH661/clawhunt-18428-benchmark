@@ -1,0 +1,8 @@
+clean-repro started 2027-01-02 00:34:14 (source=C:\Users\17893\AppData\Local\Temp\opencode\build\18428\pkg)
+fresh copy: C:\Users\17893\AppData\Local\Temp\relay_clean_74bu2yx2\pkg (119 files, no __pycache__/.work)
+hygiene: 119 files checked, issues=[]
+legacy tests (initial): rc=0 ['Ran 16 tests in 0.162s']
+gen_data sample_sha=fb0132a504102dbc ok=True
+git apply --check reference-solution.patch: rc=0 
+verifier small-scale on reference: rc=0 56/56 passed (PASS)
+clean-repro: OK (25.8s)

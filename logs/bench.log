@@ -1,0 +1,29 @@
+# bench against solution/reference on FULL-scale DB (relay_bench_18428): 5000 users / 3000 convs / 300000 messages, indexes + rewritten queries
+$ python scripts/bench.py --url http://127.0.0.1:60993 --mode convlist ... --samples 10 --warmup 2 --concurrency 2  # convlist-heavy-user2
+{
+ "mode": "convlist",
+ "samples": 10,
+ "warmup": 2,
+ "concurrency": 2,
+ "p50_ms": 225.8,
+ "p95_ms": 277.28,
+ "p99_ms": 277.28,
+ "max_ms": 277.28,
+ "mean_ms": 234.62,
+ "errors": 0,
+ "wall_seconds": 1.19
+}
+$ python scripts/bench.py --url http://127.0.0.1:60993 --mode feed ... --samples 10 --warmup 2 --concurrency 2  # feed-limit50
+{
+ "mode": "feed",
+ "samples": 10,
+ "warmup": 2,
+ "concurrency": 2,
+ "p50_ms": 60.23,
+ "p95_ms": 80.85,
+ "p99_ms": 80.85,
+ "max_ms": 80.85,
+ "mean_ms": 64.69,
+ "errors": 0,
+ "wall_seconds": 0.34
+}

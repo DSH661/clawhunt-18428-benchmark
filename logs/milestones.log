@@ -1,0 +1,16 @@
+{"id": "M1", "name": "baseline reproduction", "ok": true, "details": {"docs": true, "manage_check_rc": 0, "legacy_tests_rc": 0, "legacy": ["Ran 16 tests in 0.182s"]}}
+[M1] PASS
+  -> checkpoint_m1.py rc=0 (1.4s)
+{"id": "M2", "name": "observability core", "ok": true, "details": {"metrics": true, "logs": true, "trace": true, "slo": true, "manage_check_rc": 0}}
+[M2] PASS
+  -> checkpoint_m2.py rc=0 (0.4s)
+{"id": "M3", "name": "health/audit/perf", "ok": true, "details": {"health": true, "audit": true, "perf_indexes": true, "n_plus_one_fix": true, "manage_check_rc": 0}}
+[M3] PASS
+  -> checkpoint_m3.py rc=0 (0.4s)
+{"id": "M4", "name": "verifier/discrimination/mutation reports", "ok": true, "details": {"reference_56": true, "starter_32": true, "discrimination_9": true, "mutation_12": true}}
+[M4] PASS
+  -> checkpoint_m4.py rc=0 (0.1s)
+{"id": "M5", "name": "trial/audit/records/packaging", "ok": true, "details": {"patch": true, "rubric": true, "trial": true, "audit": true, "records": true, "milestones": true, "logs": true}}
+[M5] PASS
+  -> checkpoint_m5.py rc=0 (0.1s)
+MILESTONES 5/5 OK

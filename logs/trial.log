@@ -1,0 +1,6 @@
+trial started 2027-01-01T17:27:56Z
+tier empty   overall=FAIL passed=32/56 failed=24 elapsed=66.6s
+tier partial overall=FAIL passed=50/56 failed=6 elapsed=56.6s
+tier full    overall=PASS passed=56/56 failed=0 elapsed=28.6s
+TRIAL empty=FAIL partial=FAIL full=PASS -> OK
+model-trial session=ses_d2ded9e88ffeS4LwEC6AheG0Jr model=opencode-go/deepseek-v4.1-flash verifier=56/56 PASS elapsed=29.8s changed=6 added + 4 modified

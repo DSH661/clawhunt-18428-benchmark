@@ -1,0 +1,11 @@
+[00:35:12] setup: create db relay_v_32456_4713 + copy + migrate + seed (full) ...
+[00:35:18] setup done (seed 4.0s); running 56 checks ...
+[00:35:25] group G done in 7.7s (12 checks so far)
+[00:35:43] group P done in 18.1s (24 checks so far)
+[00:35:53] group E done in 9.9s (36 checks so far)
+[00:36:12] group C done in 18.5s (42 checks so far)
+[00:36:16] group R done in 4.0s (50 checks so far)
+[00:36:18] group S done in 2.7s (56 checks so far)
+groups: G=12/12 P=6/12 E=0/12 C=0/6 R=8/8 S=6/6
+TOTAL 32/56 passed, 24 failed (56 checks) in 66.6s -> starter-report.json
+failed: P01, P02, P03, P05, P07, P11, E01, E02, E03, E04, E05, E06, E07, E08, E09, E10, E11, E12, C01, C02, C03, C04, C05, C06

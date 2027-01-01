@@ -1,0 +1,14 @@
+$ python -X utf8 manage.py test tests.contracts --noinput -v 1  (task/initial, RELAY_DB_NAME=relay_legacy_18428_43660)
+Found 16 test(s).
+System check identified no issues (0 silenced).
+Creating test database for alias 'default'...
+
+.............2027-01-02 00:34:06,819 [WARNING] django.request: Forbidden: /api/v1/messages/34
+.2027-01-02 00:34:06,822 [WARNING] django.request: Unauthorized: /api/v1/conversations
+.2027-01-02 00:34:06,826 [WARNING] django.request: Forbidden: /api/v1/messages
+.
+----------------------------------------------------------------------
+Ran 16 tests in 0.147s
+
+OK
+Destroying test database for alias 'default'...
