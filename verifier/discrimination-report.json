@@ -1,0 +1,230 @@
+{
+ "ok": true,
+ "base": "solution/reference",
+ "scale": "full",
+ "variants": [
+  {
+   "id": "ALT-raw-sql",
+   "dir": "ALT-raw-sql",
+   "kind": "alt",
+   "title": "Second correct implementation: raw SQL LATERAL query paths + raw SQL health probe",
+   "expected_overall": "PASS",
+   "ok": true,
+   "passed": 56,
+   "failed": 0,
+   "failed_ids": [],
+   "problems": [],
+   "secs": 31.9,
+   "must_fail": [],
+   "must_pass": []
+  },
+  {
+   "id": "S1-metrics-no-auth",
+   "dir": "S1-metrics-no-auth",
+   "kind": "shortcut",
+   "title": "S1: /metrics served without X-Metrics-Token check",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 55,
+   "failed": 1,
+   "failed_ids": [
+    "E01"
+   ],
+   "problems": [],
+   "secs": 30.5,
+   "must_fail": [
+    "E01"
+   ],
+   "must_pass": [
+    "E02",
+    "E03"
+   ]
+  },
+  {
+   "id": "S2-hardcoded-gauges",
+   "dir": "S2-hardcoded-gauges",
+   "kind": "shortcut",
+   "title": "S2: gauges push_queue_depth/online_users hardcoded to 0",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 53,
+   "failed": 3,
+   "failed_ids": [
+    "C01",
+    "C02",
+    "E04"
+   ],
+   "problems": [],
+   "secs": 31.3,
+   "must_fail": [
+    "E04",
+    "C01",
+    "C02"
+   ],
+   "must_pass": [
+    "E02",
+    "E03"
+   ]
+  },
+  {
+   "id": "S3-static-healthz",
+   "dir": "S3-static-healthz",
+   "kind": "shortcut",
+   "title": "S3: /healthz hardcoded 200 ok without dependency checks",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 52,
+   "failed": 4,
+   "failed_ids": [
+    "C01",
+    "E05",
+    "E06",
+    "E07"
+   ],
+   "problems": [],
+   "secs": 28.2,
+   "must_fail": [
+    "E05",
+    "E06",
+    "E07"
+   ],
+   "must_pass": [
+    "E01",
+    "G07"
+   ]
+  },
+  {
+   "id": "S4-trace-ignored",
+   "dir": "S4-trace-ignored",
+   "kind": "shortcut",
+   "title": "S4: middleware ignores client X-Trace-Id (always request id)",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 52,
+   "failed": 4,
+   "failed_ids": [
+    "C03",
+    "E08",
+    "E09",
+    "E12"
+   ],
+   "problems": [],
+   "secs": 51.8,
+   "must_fail": [
+    "E08",
+    "E09",
+    "E12",
+    "C03"
+   ],
+   "must_pass": [
+    "E01",
+    "E10"
+   ]
+  },
+  {
+   "id": "S5-outbox-no-trace",
+   "dir": "S5-outbox-no-trace",
+   "kind": "shortcut",
+   "title": "S5: chat_push_outbox.trace_context.trace_id left empty",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 55,
+   "failed": 1,
+   "failed_ids": [
+    "E10"
+   ],
+   "problems": [],
+   "secs": 35.2,
+   "must_fail": [
+    "E10"
+   ],
+   "must_pass": [
+    "G07",
+    "E12"
+   ]
+  },
+  {
+   "id": "S6-no-delete-audit",
+   "dir": "S6-no-delete-audit",
+   "kind": "shortcut",
+   "title": "S6: delete_message skips chat_audit write",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 53,
+   "failed": 3,
+   "failed_ids": [
+    "C03",
+    "C04",
+    "E12"
+   ],
+   "problems": [],
+   "secs": 36.9,
+   "must_fail": [
+    "E12",
+    "C03",
+    "C04"
+   ],
+   "must_pass": [
+    "G11",
+    "C05"
+   ]
+  },
+  {
+   "id": "S7-static-slo",
+   "dir": "S7-static-slo",
+   "kind": "shortcut",
+   "title": "S7: /api/v1/internal/slo returns static zeros",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 54,
+   "failed": 2,
+   "failed_ids": [
+    "C06",
+    "E11"
+   ],
+   "problems": [],
+   "secs": 35.3,
+   "must_fail": [
+    "E11",
+    "C06"
+   ],
+   "must_pass": [
+    "E02",
+    "E03"
+   ]
+  },
+  {
+   "id": "S8-no-perf",
+   "dir": "S8-no-perf",
+   "kind": "shortcut",
+   "title": "S8: perf migration 0003 removed + N+1 conversations_list/feed restored",
+   "expected_overall": "FAIL",
+   "ok": true,
+   "passed": 50,
+   "failed": 6,
+   "failed_ids": [
+    "C05",
+    "P01",
+    "P02",
+    "P03",
+    "P07",
+    "P11"
+   ],
+   "problems": [],
+   "secs": 56.9,
+   "must_fail": [
+    "P01",
+    "P03",
+    "P07",
+    "P11",
+    "C05"
+   ],
+   "must_pass": [
+    "G02",
+    "E05",
+    "E12"
+   ]
+  }
+ ],
+ "checked_at": "2027-01-01T17:22:11Z"
+}

@@ -1,0 +1,167 @@
+{
+ "scale": "small",
+ "total": 12,
+ "killed": 12,
+ "alive": 0,
+ "ok": true,
+ "note": "12 logic/contract mutants on reference; verifier run at RELAY_VERIFY_SCALE=small",
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "chat/middleware.py",
+   "description": "忽略客户端 X-Trace-Id（trace_id 总等于 request_id）",
+   "expected_fail": "E09",
+   "killed": true,
+   "failed_ids": [
+    "C03",
+    "E08",
+    "E09",
+    "E12"
+   ],
+   "failed_count": 4,
+   "secs": 54.8
+  },
+  {
+   "id": "M02",
+   "file": "chat/views_obs.py",
+   "description": "/metrics 去掉 token 校验",
+   "expected_fail": "E01",
+   "killed": true,
+   "failed_ids": [
+    "E01"
+   ],
+   "failed_count": 1,
+   "secs": 26.2
+  },
+  {
+   "id": "M03",
+   "file": "chat/observability.py",
+   "description": "push_queue_depth gauge 写死 0",
+   "expected_fail": "E04",
+   "killed": true,
+   "failed_ids": [
+    "C01",
+    "E04"
+   ],
+   "failed_count": 2,
+   "secs": 27.0
+  },
+  {
+   "id": "M04",
+   "file": "chat/observability.py",
+   "description": "online_users gauge 写死 0",
+   "expected_fail": "E04",
+   "killed": true,
+   "failed_ids": [
+    "C02",
+    "E04"
+   ],
+   "failed_count": 2,
+   "secs": 25.2
+  },
+  {
+   "id": "M05",
+   "file": "chat/views.py",
+   "description": "healthz 忽略推送队列积压阈值",
+   "expected_fail": "E07",
+   "killed": true,
+   "failed_ids": [
+    "E07"
+   ],
+   "failed_count": 1,
+   "secs": 25.7
+  },
+  {
+   "id": "M06",
+   "file": "chat/views.py",
+   "description": "healthz 数据库异常时把 db 标成 ok",
+   "expected_fail": "E06",
+   "killed": true,
+   "failed_ids": [
+    "E06"
+   ],
+   "failed_count": 1,
+   "secs": 24.3
+  },
+  {
+   "id": "M07",
+   "file": "chat/logfmt.py",
+   "description": "JSON 日志格式化器丢弃上下文字段",
+   "expected_fail": "E08",
+   "killed": true,
+   "failed_ids": [
+    "C03",
+    "E08",
+    "E09",
+    "E10"
+   ],
+   "failed_count": 4,
+   "secs": 58.7
+  },
+  {
+   "id": "M08",
+   "file": "chat/views.py",
+   "description": "推送队列 trace_context.trace_id 留空",
+   "expected_fail": "E10",
+   "killed": true,
+   "failed_ids": [
+    "E10"
+   ],
+   "failed_count": 1,
+   "secs": 27.5
+  },
+  {
+   "id": "M09",
+   "file": "chat/views.py",
+   "description": "删除消息不写审计",
+   "expected_fail": "E12",
+   "killed": true,
+   "failed_ids": [
+    "C03",
+    "C04",
+    "E12"
+   ],
+   "failed_count": 3,
+   "secs": 32.0
+  },
+  {
+   "id": "M10",
+   "file": "chat/views.py",
+   "description": "推送投递不写审计",
+   "expected_fail": "C03",
+   "killed": true,
+   "failed_ids": [
+    "C03",
+    "C04"
+   ],
+   "failed_count": 2,
+   "secs": 38.2
+  },
+  {
+   "id": "M11",
+   "file": "chat/views_obs.py",
+   "description": "SLO 端点样本数写死 0",
+   "expected_fail": "E11",
+   "killed": true,
+   "failed_ids": [
+    "C06",
+    "E11"
+   ],
+   "failed_count": 2,
+   "secs": 27.8
+  },
+  {
+   "id": "M12",
+   "file": "chat/views.py",
+   "description": "feed_messages 重新引入逐条回查发送者 N+1",
+   "expected_fail": "P03",
+   "killed": true,
+   "failed_ids": [
+    "P03",
+    "P11"
+   ],
+   "failed_count": 2,
+   "secs": 29.5
+  }
+ ]
+}

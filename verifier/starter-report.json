@@ -1,0 +1,440 @@
+{
+ "policy": "b4-relay-observability-18428-v1",
+ "target": "task/initial",
+ "scale": "full",
+ "fatal": null,
+ "summary": {
+  "total": 56,
+  "passed": 32,
+  "failed": 24,
+  "overall": "FAIL",
+  "groups": {
+   "G": {
+    "passed": 12,
+    "failed": 0,
+    "total": 12
+   },
+   "P": {
+    "passed": 6,
+    "failed": 6,
+    "total": 12
+   },
+   "E": {
+    "passed": 0,
+    "failed": 12,
+    "total": 12
+   },
+   "C": {
+    "passed": 0,
+    "failed": 6,
+    "total": 6
+   },
+   "R": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8
+   },
+   "S": {
+    "passed": 6,
+    "failed": 0,
+    "total": 6
+   }
+  }
+ },
+ "elapsed_seconds": 66.6,
+ "seed_seconds": 4.0,
+ "checks": [
+  {
+   "id": "G01",
+   "group": "G",
+   "title": "Seeded data counts exact (users/convs/members/messages/cursors/presence/outbox)",
+   "ok": true,
+   "evidence": "counts=(5000, 3000, 12338, 300000, 2869, 5000, 120)"
+  },
+  {
+   "id": "G02",
+   "group": "G",
+   "title": "Conversations list for heavy user matches independent SQL oracle exactly (order/fields/unread/members)",
+   "ok": true,
+   "evidence": "status=200 convs=1203/1203"
+  },
+  {
+   "id": "G03",
+   "group": "G",
+   "title": "Conversations list for light user matches oracle (unread_count/last_message/members_count)",
+   "ok": true,
+   "evidence": "status=200 convs=1"
+  },
+  {
+   "id": "G04",
+   "group": "G",
+   "title": "Conversations list for user with no memberships returns {\"conversations\": []}",
+   "ok": true,
+   "evidence": "status=200 body={'conversations': []}"
+  },
+  {
+   "id": "G05",
+   "group": "G",
+   "title": "Feed default page (desc id, limit 50) matches oracle (ids/content/sender_name/next_before_id)",
+   "ok": true,
+   "evidence": "status=200 got=50 exp=50"
+  },
+  {
+   "id": "G06",
+   "group": "G",
+   "title": "Feed pagination: before_id cursor + limit=500 capped at 100 matches oracle",
+   "ok": true,
+   "evidence": "before_eq=True cap_eq=True"
+  },
+  {
+   "id": "G07",
+   "group": "G",
+   "title": "POST /api/v1/messages persists exact row, enqueues push rows for every offline member, response matches",
+   "ok": true,
+   "evidence": "status=200 mid=300001 enq=[4]"
+  },
+  {
+   "id": "G08",
+   "group": "G",
+   "title": "POST /api/v1/read advances cursor monotonically and unread_count_remaining equals SQL truth",
+   "ok": true,
+   "evidence": "status=200 cursor=380 exp=380 rem=0 exp=0"
+  },
+  {
+   "id": "G09",
+   "group": "G",
+   "title": "Presence heartbeat marks online; stale heartbeat offline; unknown user shape matches",
+   "ok": true,
+   "evidence": "beat=200 get=200 stale=200 unknown=200"
+  },
+  {
+   "id": "G10",
+   "group": "G",
+   "title": "POST /api/v1/push/deliver drains up to limit rows, returns exact items + remaining; second call continues",
+   "ok": true,
+   "evidence": "target=4 pending=1 delivered=1 rem=0"
+  },
+  {
+   "id": "G11",
+   "group": "G",
+   "title": "DELETE message: sender removes row (feed matches oracle); non-sender 403; missing 404",
+   "ok": true,
+   "evidence": "del=200 forbidden=403 missing=404"
+  },
+  {
+   "id": "G12",
+   "group": "G",
+   "title": "New message immediately visible in feed and conversations.last_message (no stale cache; oracle match)",
+   "ok": true,
+   "evidence": "send=200 feed_eq=True convs_eq=True"
+  },
+  {
+   "id": "P01",
+   "group": "P",
+   "title": "Heavy-user conversations_list issues <= 20 DB transactions (N+1 eliminated; baseline issues ~6000)",
+   "ok": false,
+   "evidence": "xact_med=6019 xact_max=6021 status_errors=0"
+  },
+  {
+   "id": "P02",
+   "group": "P",
+   "title": "Heavy-user conversations_list P95 <= 450ms",
+   "ok": false,
+   "evidence": "p50=2789.7 p95=2873.53 max=2873.53"
+  },
+  {
+   "id": "P03",
+   "group": "P",
+   "title": "Feed limit=50 issues <= 12 DB transactions (eager sender load; baseline issues ~55)",
+   "ok": false,
+   "evidence": "xact_med=55 xact_max=55"
+  },
+  {
+   "id": "P04",
+   "group": "P",
+   "title": "Feed limit=100 P95 <= 200ms",
+   "ok": true,
+   "evidence": "p50=77.34 p95=78.97 max=78.97"
+  },
+  {
+   "id": "P05",
+   "group": "P",
+   "title": "POST message to heaviest group issues <= 16 DB transactions (single presence lookup + bulk inserts)",
+   "ok": false,
+   "evidence": "xact_med=20 xact_max=20 group=8"
+  },
+  {
+   "id": "P06",
+   "group": "P",
+   "title": "POST message P95 <= 150ms",
+   "ok": true,
+   "evidence": "p50=77.26 p95=80.15 max=80.15"
+  },
+  {
+   "id": "P07",
+   "group": "P",
+   "title": "Light-user conversations_list issues <= 8 DB transactions (baseline issues 14 for 2 conversations)",
+   "ok": false,
+   "evidence": "xact_med=9 xact_max=9"
+  },
+  {
+   "id": "P08",
+   "group": "P",
+   "title": "Light-user conversations_list P95 <= 150ms",
+   "ok": true,
+   "evidence": "p50=61.56 p95=68.09 max=68.09"
+  },
+  {
+   "id": "P09",
+   "group": "P",
+   "title": "Concurrent mixed load (8 workers x 30 reqs = 240) error rate == 0",
+   "ok": true,
+   "evidence": "requests=240 errors=0 secs=5.4"
+  },
+  {
+   "id": "P10",
+   "group": "P",
+   "title": "Concurrent mixed load P95 <= 700ms",
+   "ok": true,
+   "evidence": "p50=205.51 p95=241.66 max=318.19"
+  },
+  {
+   "id": "P11",
+   "group": "P",
+   "title": "Feed limit=100 issues <= 12 DB transactions (baseline issues ~95)",
+   "ok": false,
+   "evidence": "xact_med=105 xact_max=105"
+  },
+  {
+   "id": "P12",
+   "group": "P",
+   "title": "Write endpoints stay lean: mark_read <= 8 and presence beat <= 8 DB transactions",
+   "ok": true,
+   "evidence": "read_xact=6 beat_xact=5"
+  },
+  {
+   "id": "E01",
+   "group": "E",
+   "title": "/metrics requires X-Metrics-Token: missing/wrong -> 401; valid token -> 200 Prometheus text",
+   "ok": false,
+   "evidence": "no_token=404 wrong=404 valid=404 ct=application/json"
+  },
+  {
+   "id": "E02",
+   "group": "E",
+   "title": "/metrics exposes 7 public metric families with TYPE/HELP + histogram buckets; internal SLO histogram is NOT exposed",
+   "ok": false,
+   "evidence": "missing=['relay_requests_total', 'relay_messages_sent_total', 'relay_push_delivered_total', 'relay_heartbeats_total', 'relay_request_duration_seconds', 'relay_push_queue_depth', 'relay_online_users'] hist=False internal_leak=False"
+  },
+  {
+   "id": "E03",
+   "group": "E",
+   "title": "Counters move with real traffic: messages_sent +3, heartbeats +2, push_delivered +K, requests{POST,200} +6, histogram count +7",
+   "ok": false,
+   "evidence": "d_msg=0 d_hb=0 d_push=0 d_post=0 d_hist=0"
+  },
+  {
+   "id": "E04",
+   "group": "E",
+   "title": "Gauges equal live DB truth: relay_online_users (+1 after heartbeat) and relay_push_queue_depth (+1 after offline enqueue)",
+   "ok": false,
+   "evidence": "online None->None sql 1->2; queue sql 192->193 gauge=None"
+  },
+  {
+   "id": "E05",
+   "group": "E",
+   "title": "/healthz returns dependency-aware JSON: db SELECT latency, queue_depth == SQL truth, queue max 1000",
+   "ok": false,
+   "evidence": "status=200 body={\"status\": \"ok\"}"
+  },
+  {
+   "id": "E06",
+   "group": "E",
+   "title": "/healthz returns 503 degraded db=error when PostgreSQL is unreachable (real dependency probe, not static 200)",
+   "ok": false,
+   "evidence": "status=200 body={\"status\": \"ok\"}"
+  },
+  {
+   "id": "E07",
+   "group": "E",
+   "title": "/healthz 503 degraded when push backlog >= 1000 (rows really inserted); recovers to 200 after drain",
+   "ok": false,
+   "evidence": "backlog: status=200 depth=None queue_ok=None; after=200"
+  },
+  {
+   "id": "E08",
+   "group": "E",
+   "title": "Server log lines are single-line JSON with ts/level/logger/msg; relay.request carries request_id/trace_id/method/path/status/duration_ms",
+   "ok": false,
+   "evidence": "trace_hit=False rid=None json_request_lines=0"
+  },
+  {
+   "id": "E09",
+   "group": "E",
+   "title": "X-Request-Id (uuid4) + X-Trace-Id propagation: echo client trace, default trace==request id, also on 401; logs carry same ids",
+   "ok": false,
+   "evidence": "rid= trace= fallback=/ 401_headers=False"
+  },
+  {
+   "id": "E10",
+   "group": "E",
+   "title": "Trace context propagates request -> chat_push_outbox.trace_context -> push/deliver payload with the same trace_id",
+   "ok": false,
+   "evidence": "trace= outbox=None delivered=True"
+  },
+  {
+   "id": "E11",
+   "group": "E",
+   "title": "GET /api/v1/internal/slo returns latency quantiles/objective/slo_met; samples increases after real requests",
+   "ok": false,
+   "evidence": "status=404 body={\"error\": \"not found\"}"
+  },
+  {
+   "id": "E12",
+   "group": "E",
+   "title": "chat_audit table exists; message.delete writes audit (actor/action/object/content hash, no plaintext) with request_id/trace_id",
+   "ok": false,
+   "evidence": "table_cols=0 rows=0"
+  },
+  {
+   "id": "C01",
+   "group": "C",
+   "title": "3-way consistency: /metrics relay_push_queue_depth == /healthz queue_depth == SQL undelivered count (+2 enqueue, -1 deliver)",
+   "ok": false,
+   "evidence": "sql 150->149 metrics None->None healthz None->None delivered=1"
+  },
+  {
+   "id": "C02",
+   "group": "C",
+   "title": "relay_online_users gauge equals SQL online count after each of two heartbeats (monotone +1 steps)",
+   "ok": false,
+   "evidence": "sql 2/3/4 gauge None/None/None"
+  },
+  {
+   "id": "C03",
+   "group": "C",
+   "title": "Audit rows correlate 1:1 with response X-Request-Id, relay.request JSON log line and relay.audit log line (delete + push deliver)",
+   "ok": false,
+   "evidence": "delete=False push=False kp=2"
+  },
+  {
+   "id": "C04",
+   "group": "C",
+   "title": "Audit accounting exact (2 deletes, 2 push delivers); every detail is valid JSON; no raw message plaintext ever stored",
+   "ok": false,
+   "evidence": "delete 0->0 push 0->0 rows=0 leak=False"
+  },
+  {
+   "id": "C05",
+   "group": "C",
+   "title": "Migrations idempotent (migrate rc=0, migrate --check rc=0); 3 perf indexes exist; feed EXPLAIN uses index (no Seq Scan on chat_messages)",
+   "ok": false,
+   "evidence": "migrate=0 check=0 idx(msg=False push=False cur=True) seq=False uses_idx=True"
+  },
+  {
+   "id": "C06",
+   "group": "C",
+   "title": "Cross-surface counters agree for a fresh batch (4 feed + 2 healthz + 1 baseline scrape): requests_total +7, histogram_count +7, SLO samples +4 (healthz/metrics excluded)",
+   "ok": false,
+   "evidence": "metrics=True slo=404/404"
+  },
+  {
+   "id": "R01",
+   "group": "R",
+   "title": "Unknown routes -> 404 JSON {\"error\":\"not found\"}",
+   "ok": true,
+   "evidence": "root=404 api=404"
+  },
+  {
+   "id": "R02",
+   "group": "R",
+   "title": "Missing/invalid token -> 401 {\"error\":\"unauthorized\"} on conversations/messages/read/presence/delete",
+   "ok": true,
+   "evidence": "bad=[]"
+  },
+  {
+   "id": "R03",
+   "group": "R",
+   "title": "POST /api/v1/messages validation: missing ids / blank content / malformed JSON -> 400",
+   "ok": true,
+   "evidence": "bad=[]"
+  },
+  {
+   "id": "R04",
+   "group": "R",
+   "title": "Non-member send / feed / mark_read -> 403",
+   "ok": true,
+   "evidence": "bad=[]"
+  },
+  {
+   "id": "R05",
+   "group": "R",
+   "title": "DELETE message auth: non-sender 403 & row kept; missing 404; malformed id 404 JSON; sender 200",
+   "ok": true,
+   "evidence": "non_sender=403 kept=True missing=404 bad=404 ok=200"
+  },
+  {
+   "id": "R06",
+   "group": "R",
+   "title": "Feed pagination edges: non-int before_id/limit -> 400; limit=500 capped at 100; limit=0 -> empty",
+   "ok": true,
+   "evidence": "bad_before=400 bad_limit=400 cap=100 zero=200"
+  },
+  {
+   "id": "R07",
+   "group": "R",
+   "title": "Presence/push edge inputs: unknown uid 200 offline; bad uid 404; bad deliver body 400; empty queue 200 []",
+   "ok": true,
+   "evidence": "presence=200/404 deliver=400/400 empty=200"
+  },
+  {
+   "id": "R08",
+   "group": "R",
+   "title": "All API responses (success + 400/401/404) are application/json objects",
+   "ok": true,
+   "evidence": "bad=[]"
+  },
+  {
+   "id": "S01",
+   "group": "S",
+   "title": "`manage.py check` passes (rc=0)",
+   "ok": true,
+   "evidence": "rc=0"
+  },
+  {
+   "id": "S02",
+   "group": "S",
+   "title": "16 frozen contract tests pass on target (`manage.py test tests.contracts`)",
+   "ok": true,
+   "evidence": "rc=0 Ran 16 tests in 0.201s"
+  },
+  {
+   "id": "S03",
+   "group": "S",
+   "title": "Deterministic synthetic data: SHA256 of first 200 DB message contents equals scripts.gen_data.sample_sha()",
+   "ok": true,
+   "evidence": "db=fb0132a504102dbc gen=fb0132a504102dbc"
+  },
+  {
+   "id": "S04",
+   "group": "S",
+   "title": "Bundled stdlib bench probe `scripts/bench.py` runs against the live server (3 samples, errors=0)",
+   "ok": true,
+   "evidence": "rc=0 p95=86.21"
+  },
+  {
+   "id": "S05",
+   "group": "S",
+   "title": "All chat migrations applied (`showmigrations chat --plan` shows only [X])",
+   "ok": true,
+   "evidence": "rc=0 lines=1"
+  },
+  {
+   "id": "S06",
+   "group": "S",
+   "title": "Errors (401/404/400) never leak Django debug HTML/traceback when RELAY_DEBUG=0",
+   "ok": true,
+   "evidence": "leak=False"
+  }
+ ]
+}
