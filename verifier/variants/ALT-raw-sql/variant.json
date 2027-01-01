@@ -1,0 +1,11 @@
+{
+ "id": "ALT-raw-sql",
+ "kind": "alt",
+ "title": "Second correct implementation: raw SQL LATERAL query paths + raw SQL health probe",
+ "expected_overall": "PASS",
+ "must_fail": [],
+ "must_pass": [],
+ "files": {
+  "chat/views.py": "files/chat/views.py"
+ }
+}
