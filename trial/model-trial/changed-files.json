@@ -1,0 +1,25 @@
+{
+ "base": "task/initial",
+ "workspace": "trials/model-trial-1/workspace",
+ "added": [
+  "chat/management/__init__.py",
+  "chat/management/commands/__init__.py",
+  "chat/management/commands/runserver.py",
+  "chat/migrations/0002_audit.py",
+  "chat/migrations/0003_perf_indexes.py",
+  "chat/obs.py"
+ ],
+ "modified": [
+  "chat/models.py",
+  "chat/views.py",
+  "relay_site/settings.py",
+  "relay_site/urls.py"
+ ],
+ "removed": [],
+ "counts": {
+  "added": 6,
+  "modified": 4,
+  "removed": 0
+ },
+ "identical_to_reference_files": []
+}

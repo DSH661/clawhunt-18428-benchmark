@@ -1,0 +1,14 @@
+{
+ "session_id": "ses_d2ded9e88ffeS4LwEC6AheG0Jr",
+ "agent": "general (OpenCode subagent)",
+ "model": "opencode-go/deepseek-v4.1-flash",
+ "sandbox": "build/18428/trials/model-trial-1",
+ "workspace": "workspace/ (copy of task/initial, 25 files)",
+ "prompt_given": "prompt.txt (TASK.md + instruction.md + docs only; no solution/verifier/reports)",
+ "started_local": "2027-01-02 01:09:40",
+ "changed": {
+  "added": 6,
+  "modified": 4,
+  "removed": 0
+ }
+}

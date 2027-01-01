@@ -1,0 +1,14 @@
+{
+ "frozen_ok": true,
+ "requirements_unchanged": true,
+ "frozen_files": {
+  "tests/contracts/test_contracts.py": true,
+  "scripts/gen_data.py": true,
+  "scripts/seed.py": true,
+  "scripts/bench.py": true
+ },
+ "identical_to_reference_files": [],
+ "forbidden_writes": 0,
+ "outside_paths": 0,
+ "note": "workspace diff computed against task/initial; forbidden files byte-identical; no reference/verifier artifacts present in workspace; outside_paths=0 from sandbox-only prompt (no transcript log available for subagent session)."
+}

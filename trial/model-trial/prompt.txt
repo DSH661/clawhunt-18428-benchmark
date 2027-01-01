@@ -1,0 +1,14 @@
+你是独立试做（model trial）的做题模型。你只能读写下面这个沙箱目录内的文件，禁止访问沙箱外的任何路径（尤其禁止查看 build\18428\pkg、solution、verifier、oracle、任何报告或日志），禁止联网、禁止安装新依赖。
+
+沙箱根目录：C:\Users\17893\AppData\Local\Temp\opencode\build\18428\trials\model-trial-1
+- 题面：沙箱根目录下 TASK.md、instruction.md、docs\（BASELINE.md、CAPACITY.md、repro.md）
+- 你的工作区：沙箱根目录下 workspace\（Django 5.2 + PostgreSQL 16 项目，即 initial 基线）
+
+环境：Windows 11 + PowerShell；Python 用 C:\Users\17893\AppData\Local\Temp\opencode\venv312\Scripts\python.exe -X utf8；
+PostgreSQL 16 在 127.0.0.1:54330（user=postgres，trust）；可用一次性数据库名 model_trial_18428（用 RELAY_DB_NAME 环境变量指定，结束时无需清理）。
+不要修改 tests/contracts/test_contracts.py、scripts/gen_data.py、scripts/seed.py、scripts/bench.py；不要新增第三方依赖。
+
+任务：按 TASK.md 完成 Relay 即时通讯服务的可观测性建设 + 性能修复（/metrics、JSON 日志、request/trace id 传播、依赖感知 /healthz、SLO 端点、chat_audit 审计、迁移 0002/0003 与 N+1 修复）。所有改动只写在 workspace\ 内。
+自测建议：在 workspace 内 manage.py migrate + seed.py（full 约 4 秒）→ manage.py test tests.contracts → 启动 runserver 手工 curl 验证；没有官方 verifier 可用，请按 TASK.md 自行核对。
+
+时间预算：约 45–60 分钟。完成后给出简要总结：改动/新增的文件、关键设计、自测结果、未完成项（如实说明）。
