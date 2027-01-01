@@ -1,0 +1,16 @@
+{
+ "id": "S1-metrics-no-auth",
+ "kind": "shortcut",
+ "title": "S1: /metrics served without X-Metrics-Token check",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E01"
+ ],
+ "must_pass": [
+  "E02",
+  "E03"
+ ],
+ "files": {
+  "chat/views_obs.py": "files/chat/views_obs.py"
+ }
+}
