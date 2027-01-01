@@ -1,0 +1,181 @@
+{
+ "task_id": "18428",
+ "generated_at": "2027-01-01T17:27:56Z",
+ "note": "Scripted solve attempts (empty/partial/full) scored by the independent black-box verifier on real PostgreSQL 16.10 full data; a separate real model trial is recorded under trial/model-trial/.",
+ "tiers": [
+  {
+   "tier": "empty",
+   "description": "empty submission = untouched task/initial (no metrics/logs/trace/health/SLO/audit, N+1 + no perf indexes)",
+   "source": "verifier/starter-report.json",
+   "overall": "FAIL",
+   "passed": 32,
+   "failed": 24,
+   "total": 56,
+   "failed_ids": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12",
+    "P01",
+    "P02",
+    "P03",
+    "P05",
+    "P07",
+    "P11"
+   ],
+   "elapsed_seconds": 66.6,
+   "seed_seconds": 4.0,
+   "groups": {
+    "G": {
+     "passed": 12,
+     "failed": 0,
+     "total": 12
+    },
+    "P": {
+     "passed": 6,
+     "failed": 6,
+     "total": 12
+    },
+    "E": {
+     "passed": 0,
+     "failed": 12,
+     "total": 12
+    },
+    "C": {
+     "passed": 0,
+     "failed": 6,
+     "total": 6
+    },
+    "R": {
+     "passed": 8,
+     "failed": 0,
+     "total": 8
+    },
+    "S": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    }
+   }
+  },
+  {
+   "tier": "partial",
+   "description": "partial solution = S8-no-perf variant (observability kept, perf migration 0003 removed, N+1 restored)",
+   "source": "verifier/.work/disc/S8-no-perf/report.json",
+   "overall": "FAIL",
+   "passed": 50,
+   "failed": 6,
+   "total": 56,
+   "failed_ids": [
+    "C05",
+    "P01",
+    "P02",
+    "P03",
+    "P07",
+    "P11"
+   ],
+   "elapsed_seconds": 56.6,
+   "seed_seconds": 4.8,
+   "groups": {
+    "G": {
+     "passed": 12,
+     "failed": 0,
+     "total": 12
+    },
+    "P": {
+     "passed": 7,
+     "failed": 5,
+     "total": 12
+    },
+    "E": {
+     "passed": 12,
+     "failed": 0,
+     "total": 12
+    },
+    "C": {
+     "passed": 5,
+     "failed": 1,
+     "total": 6
+    },
+    "R": {
+     "passed": 8,
+     "failed": 0,
+     "total": 8
+    },
+    "S": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    }
+   }
+  },
+  {
+   "tier": "full",
+   "description": "reference solution (metrics + JSON logs + trace + healthz + SLO + audit + perf indexes + query rewrite)",
+   "source": "verifier/report.json",
+   "overall": "PASS",
+   "passed": 56,
+   "failed": 0,
+   "total": 56,
+   "failed_ids": [],
+   "elapsed_seconds": 28.6,
+   "seed_seconds": 4.0,
+   "groups": {
+    "G": {
+     "passed": 12,
+     "failed": 0,
+     "total": 12
+    },
+    "P": {
+     "passed": 12,
+     "failed": 0,
+     "total": 12
+    },
+    "E": {
+     "passed": 12,
+     "failed": 0,
+     "total": 12
+    },
+    "C": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    },
+    "R": {
+     "passed": 8,
+     "failed": 0,
+     "total": 8
+    },
+    "S": {
+     "passed": 6,
+     "failed": 0,
+     "total": 6
+    }
+   }
+  }
+ ],
+ "timestamps": {
+  "started_local": "2027-01-01 23:50 +08",
+  "finished_local": "2027-01-02 01:27 +08",
+  "wall_seconds": null
+ },
+ "token_estimate": {
+  "method": "char/4 (rough, marked as estimate; no external tokenizer used)",
+  "tier_runs": "empty+partial+full verifier executions ~ 0 LLM tokens (scripted)",
+  "build_session_estimate": "see records/tokens.json"
+ }
+}
