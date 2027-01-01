@@ -1,0 +1,19 @@
+{
+ "id": "S4-trace-ignored",
+ "kind": "shortcut",
+ "title": "S4: middleware ignores client X-Trace-Id (always request id)",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E08",
+  "E09",
+  "E12",
+  "C03"
+ ],
+ "must_pass": [
+  "E01",
+  "E10"
+ ],
+ "files": {
+  "chat/middleware.py": "files/chat/middleware.py"
+ }
+}
