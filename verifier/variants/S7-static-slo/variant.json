@@ -1,0 +1,17 @@
+{
+ "id": "S7-static-slo",
+ "kind": "shortcut",
+ "title": "S7: /api/v1/internal/slo returns static zeros",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E11",
+  "C06"
+ ],
+ "must_pass": [
+  "E02",
+  "E03"
+ ],
+ "files": {
+  "chat/views_obs.py": "files/chat/views_obs.py"
+ }
+}
