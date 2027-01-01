@@ -1,0 +1,18 @@
+{
+ "id": "S3-static-healthz",
+ "kind": "shortcut",
+ "title": "S3: /healthz hardcoded 200 ok without dependency checks",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E05",
+  "E06",
+  "E07"
+ ],
+ "must_pass": [
+  "E01",
+  "G07"
+ ],
+ "files": {
+  "chat/views.py": "files/chat/views.py"
+ }
+}
