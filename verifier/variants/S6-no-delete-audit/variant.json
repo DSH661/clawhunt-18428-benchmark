@@ -1,0 +1,18 @@
+{
+ "id": "S6-no-delete-audit",
+ "kind": "shortcut",
+ "title": "S6: delete_message skips chat_audit write",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E12",
+  "C03",
+  "C04"
+ ],
+ "must_pass": [
+  "G11",
+  "C05"
+ ],
+ "files": {
+  "chat/views.py": "files/chat/views.py"
+ }
+}
