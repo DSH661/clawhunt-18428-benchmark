@@ -1,0 +1,18 @@
+{
+ "id": "S2-hardcoded-gauges",
+ "kind": "shortcut",
+ "title": "S2: gauges push_queue_depth/online_users hardcoded to 0",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E04",
+  "C01",
+  "C02"
+ ],
+ "must_pass": [
+  "E02",
+  "E03"
+ ],
+ "files": {
+  "chat/observability.py": "files/chat/observability.py"
+ }
+}
