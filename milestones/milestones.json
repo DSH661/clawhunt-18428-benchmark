@@ -1,0 +1,108 @@
+{
+ "task_id": "18428",
+ "stages": [
+  {
+   "id": "M1",
+   "name": "基线复现",
+   "deps": [],
+   "outputs": [
+    "task/docs/BASELINE.md",
+    "task/docs/CAPACITY.md",
+    "task/docs/repro.md"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m1.py",
+   "estimated_min": 20
+  },
+  {
+   "id": "M2",
+   "name": "可观测性核心（指标/日志/trace/SLO）",
+   "deps": [
+    "M1"
+   ],
+   "outputs": [
+    "solution/reference/chat/observability.py",
+    "solution/reference/chat/logfmt.py",
+    "solution/reference/chat/middleware.py",
+    "solution/reference/chat/views_obs.py"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m2.py",
+   "estimated_min": 90
+  },
+  {
+   "id": "M3",
+   "name": "健康检查/审计/性能索引与查询重写",
+   "deps": [
+    "M2"
+   ],
+   "outputs": [
+    "solution/reference/chat/views.py",
+    "solution/reference/chat/audit.py",
+    "solution/reference/chat/migrations/0002_audit.py",
+    "solution/reference/chat/migrations/0003_perf_indexes.py"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m3.py",
+   "estimated_min": 75
+  },
+  {
+   "id": "M4",
+   "name": "独立判分/判别/变异验证",
+   "deps": [
+    "M3"
+   ],
+   "outputs": [
+    "verifier/report.json",
+    "verifier/starter-report.json",
+    "verifier/discrimination-report.json",
+    "verifier/mutation-report.json"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m4.py",
+   "estimated_min": 60
+  },
+  {
+   "id": "M5",
+   "name": "试做/反作弊/文档与打包交付",
+   "deps": [
+    "M2",
+    "M3",
+    "M4"
+   ],
+   "outputs": [
+    "solution/reference-solution.patch",
+    "rubric.json",
+    "milestones/milestones.json",
+    "trial/trial.json",
+    "audit/ANTI_CHEAT.md",
+    "records/timeline.json",
+    "MANIFEST.sha256"
+   ],
+   "checkpoint": "milestones/checkpoints/checkpoint_m5.py",
+   "estimated_min": 60
+  }
+ ],
+ "edges": [
+  [
+   "M1",
+   "M2"
+  ],
+  [
+   "M2",
+   "M3"
+  ],
+  [
+   "M3",
+   "M4"
+  ],
+  [
+   "M4",
+   "M5"
+  ],
+  [
+   "M2",
+   "M5"
+  ],
+  [
+   "M3",
+   "M5"
+  ]
+ ]
+}
