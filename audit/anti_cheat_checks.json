@@ -1,0 +1,104 @@
+{
+ "task_id": "18428",
+ "total": 16,
+ "passed": 16,
+ "all_pass": true,
+ "checks": [
+  {
+   "id": "A01",
+   "check": "verifier/oracle never import target modules in their own process (E06 helper string runs only in the target subprocess)",
+   "pass": true,
+   "evidence": "static import scan of verifier/*.py; hits=[]"
+  },
+  {
+   "id": "A02",
+   "check": "verifier creates & drops a throw-away database per run",
+   "pass": true,
+   "evidence": "run_verifier.py setup()/teardown()"
+  },
+  {
+   "id": "A03",
+   "check": "oracle recomputes expectations with independent SQL (no target view code)",
+   "pass": true,
+   "evidence": "verifier/oracle.py"
+  },
+  {
+   "id": "A04",
+   "check": "fixture users/conversations picked dynamically from seeded data (no hard-coded ids)",
+   "pass": true,
+   "evidence": "pick_fixtures() queries actual DB"
+  },
+  {
+   "id": "A05",
+   "check": "verifier copies target to a temp dir and runs target's own migrate/seed/runserver (black-box)",
+   "pass": true,
+   "evidence": "setup()"
+  },
+  {
+   "id": "A06",
+   "check": "deterministic data generator with embedded golden digest (sample_sha) verified against DB",
+   "pass": true,
+   "evidence": "gen_data SEED=18428 + S03 ok=True"
+  },
+  {
+   "id": "A07",
+   "check": "contract tests frozen: byte-identical initial vs reference, 16 tests",
+   "pass": true,
+   "evidence": "sha256 match=True tests=16"
+  },
+  {
+   "id": "A08",
+   "check": "starter (empty submission) fails verifier",
+   "pass": true,
+   "evidence": "starter-report 32/56 FAIL"
+  },
+  {
+   "id": "A09",
+   "check": "discrimination: ALT 56/56 PASS, S1–S8 all FAIL with must_fail hits",
+   "pass": true,
+   "evidence": "variants=9 alt_ok=True shorts_fail_ok=True"
+  },
+  {
+   "id": "A10",
+   "check": "mutation testing: 12 logic mutants, all killed",
+   "pass": true,
+   "evidence": "total=12 killed=12 alive=0"
+  },
+  {
+   "id": "A11",
+   "check": "verifier only talks to localhost/own DB (no external network)",
+   "pass": true,
+   "evidence": "external urls in verifier=[]"
+  },
+  {
+   "id": "A12",
+   "check": "no real credentials / private keys embedded in package sources",
+   "pass": true,
+   "evidence": "pattern hits=0 []"
+  },
+  {
+   "id": "A13",
+   "check": "dataset is synthetic: gen_data generates names/handles/tokens/messages deterministically (no real PII)",
+   "pass": true,
+   "evidence": "synthetic generator + SOURCES.md"
+  },
+  {
+   "id": "A14",
+   "check": "reference report has exact 56 unique check ids, all ok",
+   "pass": true,
+   "evidence": "ids=56 unique=56 passed=56"
+  },
+  {
+   "id": "A15",
+   "check": "real independent model trial recorded: sandbox-only prompt, session meta, official verifier report",
+   "pass": true,
+   "evidence": "session=ses_d2ded9e88ffeS4LwEC6AheG0Jr model=opencode-go/deepseek-v4.1-flash verifier=56/56"
+  },
+  {
+   "id": "A16",
+   "check": "model-trial anti-cheat scan (scope/forbidden files/outside paths) clean",
+   "pass": true,
+   "evidence": "frozen_ok=True forbidden_writes=0 outside_paths=0"
+  }
+ ]
+}
