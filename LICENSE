@@ -1,0 +1,35 @@
+MIT License
+
+Copyright (c) 2026 ClawHunt #18428 Relay observability benchmark package authors (W4)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- 附加授权 / Additional Grant (bilingual) ---
+
+除上述 MIT 许可外，版权持有人明确、不可撤销地额外授权：任何个人或组织可将本仓库中的
+全部文档、任务说明、合成数据、参考代码、判分器与测试材料用于 **AI 模型的训练（training）、
+微调、评测（evaluation / benchmarking）与改写加工（modification / derivative works）**，
+包括商业与非商业用途，无需另行取得许可；再分发时保留本许可与版权声明即可。
+
+In addition to the MIT License above, the copyright holder irrevocably grants
+permission to use, reproduce, modify, rewrite, train and evaluate AI / machine
+learning models on all materials in this repository (documentation, task
+description, synthetic data, reference code, verifier and tests), for commercial
+and non-commercial purposes, provided this license and copyright notice are kept
+in copies or substantial portions of the materials.

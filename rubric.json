@@ -1,0 +1,240 @@
+{
+ "title": "#18428 Relay 即时通讯可观测性建设 — 验收 rubric（32 条是/否）",
+ "policy": "yes/no; all items must be YES for acceptance",
+ "counts": {
+  "total": 32,
+  "categories": {
+   "视觉": 4,
+   "功能": 10,
+   "定量": 10,
+   "交付": 6,
+   "来源": 2
+  }
+ },
+ "items": [
+  {
+   "id": "R01",
+   "category": "视觉",
+   "criterion": "题包目录结构清晰（task/solution/verifier/tools/logs/milestones/trial/audit/records），README 一页可读懂四件套与验证命令",
+   "method": "目录扫描 + check_package",
+   "evidence": "README.md / check_package 4/4"
+  },
+  {
+   "id": "R02",
+   "category": "视觉",
+   "criterion": "verifier 报告为可读 UTF-8 JSON，含分组通过数与失败 ID 清单（reference 56/56、initial 32/56）",
+   "method": "读取 verifier/report.json 与 starter-report.json",
+   "evidence": "verifier/report.json、verifier/starter-report.json"
+  },
+  {
+   "id": "R03",
+   "category": "视觉",
+   "criterion": "基线 vs 参考解对比表含真实数字（事务数/延迟/通过数）与预算列，无占位符",
+   "method": "读取 task/docs/BASELINE.md、solution/BENCHMARKS.md",
+   "evidence": "BENCHMARKS.md §1–2"
+  },
+  {
+   "id": "R04",
+   "category": "视觉",
+   "criterion": "变更说明可读：DESIGN.md 用表格列出 6 类缺口、根因与对应文件/迁移",
+   "method": "读取 solution/DESIGN.md",
+   "evidence": "DESIGN.md §1"
+  },
+  {
+   "id": "R05",
+   "category": "功能",
+   "criterion": "task/initial 可在新库 migrate + seed（full/small）且 16 条契约测试通过",
+   "method": "复跑命令 / verifier S02",
+   "evidence": "logs/legacy-tests.log、verifier-starter.log"
+  },
+  {
+   "id": "R06",
+   "category": "功能",
+   "criterion": "9 个业务 HTTP API 契约在 initial 与 reference 均与独立 SQL oracle 一致（G01–G12 全过）",
+   "method": "verifier G 组",
+   "evidence": "verifier/report.json G=12/12；starter-report.json G=12/12"
+  },
+  {
+   "id": "R07",
+   "category": "功能",
+   "criterion": "/metrics 需要 X-Metrics-Token（缺失/错误 401，正确 200 text/plain），且导出 7 个公开指标族、不泄露内部 SLO 直方图",
+   "method": "E01/E02 检查",
+   "evidence": "report.json E01/E02"
+  },
+  {
+   "id": "R08",
+   "category": "功能",
+   "criterion": "计数器随真实流量精确变化（messages_sent/heartbeats/push_delivered/requests/histogram），gauge 等于实时 SQL 计数",
+   "method": "E03/E04 检查（与 DB 实况对比）",
+   "evidence": "report.json E03/E04"
+  },
+  {
+   "id": "R09",
+   "category": "功能",
+   "criterion": "结构化 JSON 日志（ts/level/logger/msg + relay.request 的 request_id/trace_id/method/path/status/duration_ms）",
+   "method": "E08 检查（解析 stdout 日志并与响应头关联）",
+   "evidence": "report.json E08"
+  },
+  {
+   "id": "R10",
+   "category": "功能",
+   "criterion": "X-Request-Id/X-Trace-Id 传播（回显客户端 trace、缺省 trace==request id、401 也带头），日志携带同一对 id",
+   "method": "E09 检查",
+   "evidence": "report.json E09"
+  },
+  {
+   "id": "R11",
+   "category": "功能",
+   "criterion": "trace 上下文写入 chat_push_outbox.trace_context（未给头时用中间件 request id），push/deliver 返回同一 trace_id",
+   "method": "E10 检查",
+   "evidence": "report.json E10"
+  },
+  {
+   "id": "R12",
+   "category": "功能",
+   "criterion": "/healthz 为依赖感知 JSON（db 延迟、queue_depth、max=1000），DB 不可用或队列 ≥1000 返回 503 degraded，清理后恢复 200",
+   "method": "E05/E06/E07 检查（坏端口 WSGI 实例 + 真实插入 1000 行积压）",
+   "evidence": "report.json E05/E06/E07"
+  },
+  {
+   "id": "R13",
+   "category": "功能",
+   "criterion": "GET /api/v1/internal/slo 返回分位/目标/slo_met/generated_at，samples 随真实业务请求增长且只统计业务路由",
+   "method": "E11/C06 检查",
+   "evidence": "report.json E11/C06"
+  },
+  {
+   "id": "R14",
+   "category": "功能",
+   "criterion": "chat_audit 表存在；删除消息/推送投递写审计行（actor/action/object_id/detail/request_id/trace_id），detail 只存内容哈希不含明文",
+   "method": "E12/C03/C04 检查",
+   "evidence": "report.json E12/C03/C04"
+  },
+  {
+   "id": "R15",
+   "category": "定量",
+   "criterion": "参考解 verifier 56/56 PASS（精确 56 个唯一 id），空提交 initial 32/56 FAIL 且失败集恰为设计内 24 项",
+   "method": "run_verifier.py 全量实测",
+   "evidence": "verifier/report.json、verifier/starter-report.json"
+  },
+  {
+   "id": "R16",
+   "category": "定量",
+   "criterion": "重度用户（1203 会话）会话列表 DB 事务 ≤20（基线 6019 → 参考解 4），P95 ≤450 ms（基线 2700 ms → 参考解约 200–255 ms）",
+   "method": "P01/P02 检查（pg_stat_database.xact_commit 差值）",
+   "evidence": "report.json P01/P02；BASELINE/BENCHMARKS"
+  },
+  {
+   "id": "R17",
+   "category": "定量",
+   "criterion": "消息流 limit=50 / 100 事务 ≤12（基线 55 / 105 → 参考解 5 / 5），P95 ≤180 / 200 ms",
+   "method": "P03/P04/P11 检查",
+   "evidence": "report.json P03/P04/P11"
+  },
+  {
+   "id": "R18",
+   "category": "定量",
+   "criterion": "轻量用户会话列表事务 ≤8（基线 9 → 参考解 4），P95 ≤150 ms",
+   "method": "P07/P08 检查",
+   "evidence": "report.json P07/P08"
+  },
+  {
+   "id": "R19",
+   "category": "定量",
+   "criterion": "8 人 group 发消息事务 ≤16（基线 20 → 参考解 15），P95 ≤150 ms；mark_read / presence ≤8 事务",
+   "method": "P05/P06/P12 检查",
+   "evidence": "report.json P05/P06/P12"
+  },
+  {
+   "id": "R20",
+   "category": "定量",
+   "criterion": "并发混合负载 8 线程 × 30 请求 = 240：错误率 0，P95 ≤700 ms",
+   "method": "P09/P10 检查",
+   "evidence": "report.json P09/P10"
+  },
+  {
+   "id": "R21",
+   "category": "定量",
+   "criterion": "迁移幂等（第二次 migrate rc=0、migrate --check rc=0）；3 个性能索引存在；feed EXPLAIN 不走 Seq Scan",
+   "method": "C05 检查（pg_indexes + EXPLAIN FORMAT JSON）",
+   "evidence": "report.json C05"
+  },
+  {
+   "id": "R22",
+   "category": "定量",
+   "criterion": "交叉一致性：metrics/healthz/SQL 队列深度三方相等且随入队+2/投递-1 变化；online_users 与 SQL 同步 +1 步进",
+   "method": "C01/C02 检查",
+   "evidence": "report.json C01/C02"
+  },
+  {
+   "id": "R23",
+   "category": "定量",
+   "criterion": "审计↔日志↔响应头三方关联（删除+投递各 1 行审计、request_id/trace_id 与 relay.request/relay.audit 日志一致）；审计计数严格等于操作数且无明文",
+   "method": "C03/C04 检查",
+   "evidence": "report.json C03/C04"
+  },
+  {
+   "id": "R24",
+   "category": "定量",
+   "criterion": "计数面互洽：4 feed + 2 healthz + 1 基线 scrape 后 requests_total +7、histogram_count +7、SLO samples +4（healthz/metrics 排除）",
+   "method": "C06 检查",
+   "evidence": "report.json C06"
+  },
+  {
+   "id": "R25",
+   "category": "交付",
+   "criterion": "判别测试：ALT-raw-sql（第二套正确实现）56/56 PASS；S1–S8 偷懒变体全部 FAIL 且命中各自 must_fail",
+   "method": "verifier/check_discrimination.py",
+   "evidence": "verifier/discrimination-report.json"
+  },
+  {
+   "id": "R26",
+   "category": "交付",
+   "criterion": "变异测试：12 个单点逻辑/契约变异体 12/12 killed（alive=0）",
+   "method": "tools/mutate_tests.py（small 规模）",
+   "evidence": "verifier/mutation-report.json"
+  },
+  {
+   "id": "R27",
+   "category": "交付",
+   "criterion": "里程碑拆解 M1–M5 + 依赖图 + 5 个检查点脚本全部真实运行通过（MILESTONES 5/5 OK）",
+   "method": "python milestones/run_all.py",
+   "evidence": "milestones/milestones.json、logs/milestones.log"
+  },
+  {
+   "id": "R28",
+   "category": "交付",
+   "criterion": "三档试做记录（empty FAIL / partial FAIL / full PASS）+ 独立模型试做记录（只给题面+initial，用官方 verifier 判分，如实记录）",
+   "method": "读取 trial/TRIAL.md、trial/trial.json、trial/model-trial/*",
+   "evidence": "trial/TRIAL.md、logs/trial.log、trial/model-trial/"
+  },
+  {
+   "id": "R29",
+   "category": "交付",
+   "criterion": "反作弊审计：判分器不 import 目标、一次性库、独立 SQL oracle、动态夹具、无网络/无凭证/合成数据、空提交与偷懒变体必败",
+   "method": "读取 audit/ANTI_CHEAT.md 与 anti_cheat_checks.json",
+   "evidence": "audit/ANTI_CHEAT.md、audit/anti_cheat_checks.json"
+  },
+  {
+   "id": "R30",
+   "category": "交付",
+   "criterion": "reference-solution.patch 在 initial 副本 git apply 后逐字节等于 solution/reference；solve.sh/test.sh 通过 bash -n；check_package 4/4 + manifest ok",
+   "method": "tools/make_patch 验证脚本、bash -n、check_package --no-write",
+   "evidence": "logs/patch-apply.log、logs/check_package.log"
+  },
+  {
+   "id": "R31",
+   "category": "来源",
+   "criterion": "数据 100% 合成（固定种子 18428，api_token 为 sha256 合成串），无真实聊天/用户数据、无有效凭证、无 PII；SOURCES.md 可追溯",
+   "method": "读取 SOURCES.md、scripts/gen_data.py、S03 摘要检查",
+   "evidence": "SOURCES.md、report.json S03"
+  },
+  {
+   "id": "R32",
+   "category": "来源",
+   "criterion": "LICENSE 为 MIT + 中英双语明确 AI 训练/评测/改写授权；THIRD-PARTY.md 列出依赖许可（Django/psycopg/PostgreSQL/Python）",
+   "method": "读取 LICENSE、THIRD-PARTY.md",
+   "evidence": "LICENSE、THIRD-PARTY.md"
+  }
+ ]
+}

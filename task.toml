@@ -1,0 +1,29 @@
+version = "1.0"
+
+[metadata]
+name = "relay-observability-18428"
+display_name = "Relay 即时通讯可观测性建设"
+task_id = "18428"
+source_order = "#09415"
+author_name = "Relay benchmark authors (W4)"
+difficulty = "hard"
+category = "observability"
+domain = "instant-messaging"
+task_type = "harbor-ultra-long-horizon"
+tags = ["observability", "prometheus", "metrics", "structured-logging", "tracing", "health-check", "audit", "postgresql", "django", "ultra-long-horizon"]
+description = "Harden a Django 5.2 + PostgreSQL 16 instant-messaging service (5000 users / 3000 conversations / 300000 messages) with zero observability into one with token-protected Prometheus /metrics (gauges backed by live DB truth), JSON structured logs, end-to-end request/trace id propagation into push delivery, dependency-aware /healthz (503 on DB down or queue backlog >= 1000), internal SLO endpoint, chat_audit table, perf indexes and N+1 elimination; 56-check independent black-box verifier + 9 discrimination variants + 12 mutants."
+
+[verifier]
+entrypoint = "tests/test.sh"
+checks = 56
+timeout_seconds = 1800
+
+[environment]
+dockerfile = "environment/Dockerfile"
+image = "relay-benchmark-18428:latest"
+cpus = 4
+memory_mb = 4096
+storage_mb = 4096
+
+[agent]
+timeout_seconds = 28800

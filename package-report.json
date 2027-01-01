@@ -1,0 +1,308 @@
+{
+ "package": "clawhunt-18428-b4-relay-observability",
+ "parts": {
+  "provenance": {
+   "checks": [
+    {
+     "detail": "",
+     "item": "README.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "SOURCES.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "THIRD-PARTY.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "UNIQUENESS.md present (>=400 chars)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "LICENSE: MIT + explicit bilingual AI training / evaluation / rewrite permission",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "SOURCES.md: original + synthetic data + no real data / credentials / PII",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/check_package.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/make_manifest.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/mutate_tests.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tools/run_trial.py present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "task.toml present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "instruction.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "environment/Dockerfile present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "solution/solve.sh present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "tests/test.sh present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "milestones/milestones.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "milestones/milestones.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "trial/TRIAL.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "trial/trial.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "audit/ANTI_CHEAT.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "audit/anti_cheat_checks.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/timeline.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/tokens.json present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/timestamps.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "records/tokens.md present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "5 milestone checkpoint scripts present",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/check_package.log shows 4/4 parts present",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "solution": {
+   "checks": [
+    {
+     "detail": "missing: ",
+     "item": "reference workspace files present (baseline + audit/observability/middleware/logfmt/views_obs + 0002/0003)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "reference views rewritten: select_related('sender') + Coalesce cursor subquery + dependency-aware healthz (no N+1 markers)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "migration 0002 creates chat_audit (AuditEvent) with actor/action/object_type/object_id/detail/request_id/trace_id",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "migration 0003 creates 3 perf indexes incl. partial WHERE delivered_at IS NULL",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "observability registry: 7 public families + DB-backed GaugeFuncs + internal SLO histogram excluded; token-protected /metrics + SLO endpoint",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "middleware (uuid4 X-Request-Id/X-Trace-Id + relay.request log) + JSON formatter + audit writer (hash only, no plaintext)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "contract tests & data/seed/bench scripts byte-identical between initial and reference",
+     "ok": true
+    },
+    {
+     "detail": "bytes=28807",
+     "item": "solution/reference-solution.patch present and covers the core files (heuristic)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "solution/DESIGN.md with root-cause/fix/migration/verifier notes",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "solution/BENCHMARKS.md with measured 56/56, 32/56, 6019 & latency numbers",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "task": {
+   "checks": [
+    {
+     "detail": "",
+     "item": "task/TASK.md: requirements + allowed/forbidden + SLO + API contract + metrics/log/health/audit specs",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "task/docs BASELINE/CAPACITY/repro present with real measured numbers",
+     "ok": true
+    },
+    {
+     "detail": "missing: ",
+     "item": "initial workspace files present (Django project + scripts + 16 contract tests)",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "initial really lacks the reference modules/migrations & still has 16 contract tests",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "initial baseline is the naive implementation (N+1 markers present, no /metrics route, static healthz)",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "verification": {
+   "checks": [
+    {
+     "detail": "items=32 cats=['交付', '功能', '定量', '来源', '视觉']",
+     "item": "rubric.json: >=25 yes/no items covering 视觉/功能/定量 with method+evidence",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "rubric.md present and mirrors rubric.json (>1500 chars, mentions 视觉/功能/定量/是/否)",
+     "ok": true
+    },
+    {
+     "detail": "missing: ",
+     "item": "verifier core files + 4 reports present",
+     "ok": true
+    },
+    {
+     "detail": "ids=['ALT-raw-sql', 'S1-metrics-no-auth', 'S2-hardcoded-gauges', 'S3-static-healthz', 'S4-trace-ignored', 'S5-outbox-no-trace', 'S6-no-delete-audit', 'S7-static-slo', 'S8-no-perf'] bad=[]",
+     "item": "9 discrimination variants present (ALT + S1–S8) with variant.json + overlay files",
+     "ok": true
+    },
+    {
+     "detail": "total=56 passed=56 failed=0",
+     "item": "verifier/report.json: reference 56/56 PASS with exact id set",
+     "ok": true
+    },
+    {
+     "detail": "total=56 passed=32 failed=24 match=True",
+     "item": "verifier/starter-report.json: initial 32/56 FAIL with exact 24 designed failures",
+     "ok": true
+    },
+    {
+     "detail": "ids=9 alt_ok=True shorts_ok=True all_ok=True",
+     "item": "verifier/discrimination-report.json: ALT 56/56 PASS, S1–S8 each FAIL & hit must_fail",
+     "ok": true
+    },
+    {
+     "detail": "total=12 killed=12 alive=0",
+     "item": "verifier/mutation-report.json: 12 logic mutants, all killed (alive=0)",
+     "ok": true
+    },
+    {
+     "detail": "missing: ",
+     "item": "logs/: required raw logs present & non-empty",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/verifier-reference.log shows 56/56 and logs/verifier-starter.log shows 32/56",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/discrimination.log contains ALL OK; logs/mutation.log shows killed=12 alive=0; logs/clean-repro.log ends with clean-repro: OK",
+     "ok": true
+    },
+    {
+     "detail": "",
+     "item": "logs/trial.log & logs/milestones.log show 3-tier trial and 5 checkpoints OK",
+     "ok": true
+    },
+    {
+     "detail": "static_imports=[]",
+     "item": "verifier harness is black-box: run_verifier.py never imports target modules (chat./relay_site) in its own process",
+     "ok": true
+    }
+   ],
+   "ok": true
+  }
+ },
+ "policy": "b4-relay-observability-18428-v1",
+ "summary": {
+  "checks_passed": 55,
+  "checks_total": 55,
+  "manifest": null,
+  "parts_present": 4,
+  "parts_total": 4
+ }
+}
