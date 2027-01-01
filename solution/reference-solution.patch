@@ -1,0 +1,727 @@
+diff --git a/chat/audit.py b/chat/audit.py
+new file mode 100644
+index 0000000..b2dd3fa
+--- /dev/null
++++ b/chat/audit.py
+@@ -0,0 +1,37 @@
++# -*- coding: utf-8 -*-
++"""Relay 审计（参考解）：敏感动作（消息删除、推送投递）写入 chat_audit 表并留结构化日志。
++
++审计行携带请求的 request_id / trace_id，可与结构化请求日志逐行关联 ——
++"发生过的事件必须可被独立第三方查到"，这是本任务的内部依赖核心之一。
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++import logging
++
++from chat import middleware
++from chat.models import AuditEvent
++
++
++def write_audit(actor, action, object_type, object_id, detail, **extra):
++    request_id = middleware.get_request_id() or ""
++    trace_id = middleware.get_trace_id() or ""
++    try:
++        AuditEvent.objects.create(
++            actor=actor[:60], action=action, object_type=object_type,
++            object_id=object_id, detail=json.dumps(detail, ensure_ascii=False),
++            request_id=request_id, trace_id=trace_id,
++        )
++    except Exception:
++        logging.getLogger("relay.audit").warning(
++            "audit write failed", extra={"request_id": request_id, "trace_id": trace_id})
++        return
++    logging.getLogger("relay.audit").info(
++        "audit %s %s:%s" % (action, object_type, object_id),
++        extra={"request_id": request_id, "trace_id": trace_id},
++    )
++
++
++def content_fingerprint(content):
++    return hashlib.sha256((content or "").encode("utf-8", "replace")).hexdigest()[:16]
+diff --git a/chat/logfmt.py b/chat/logfmt.py
+new file mode 100644
+index 0000000..509c5a3
+--- /dev/null
++++ b/chat/logfmt.py
+@@ -0,0 +1,31 @@
++# -*- coding: utf-8 -*-
++"""Relay 结构化日志 JSON 格式化器（参考解）。
++
++所有 `relay` 前缀 logger 的输出必须为单行 JSON 对象，字段至少包含：
++ts / level / logger / msg；请求上下文日志（relay.request）额外包含
++request_id / trace_id / method / path / status / duration_ms。
++"""
++from __future__ import annotations
++
++import json
++import logging
++from datetime import datetime, timezone
++
++CONTEXT_KEYS = ("request_id", "trace_id", "method", "path", "status", "duration_ms")
++
++
++class JsonFormatter(logging.Formatter):
++    def format(self, record):
++        payload = {
++            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (datetime.now(timezone.utc).microsecond // 1000),
++            "level": record.levelname,
++            "logger": record.name,
++            "msg": record.getMessage(),
++        }
++        for key in CONTEXT_KEYS:
++            value = getattr(record, key, None)
++            if value is not None:
++                payload[key] = value
++        if record.exc_info:
++            payload["exc"] = self.formatException(record.exc_info).splitlines()[-1][:240]
++        return json.dumps(payload, ensure_ascii=False)
+diff --git a/chat/middleware.py b/chat/middleware.py
+new file mode 100644
+index 0000000..6840446
+--- /dev/null
++++ b/chat/middleware.py
+@@ -0,0 +1,57 @@
++# -*- coding: utf-8 -*-
++"""Relay 请求上下文中间件（参考解）。
++
++职责：
++1. 为每个请求生成 X-Request-Id（uuid4），并透传/回显 X-Trace-Id（未提供则与 request id 同值）；
++2. 请求级指标：relay_requests_total{method,status}、relay_request_duration_seconds 直方图、
++   SLO 口径（域名路由的 relay_app_request_duration_seconds_internal）；
++3. 请求结束时输出一行 `relay.request` 结构化 JSON 日志，携带同一 request_id / trace_id
++   —— 指标、日志、业务审计通过同一个 id 贯穿（全链路关联）。
++"""
++from __future__ import annotations
++
++import logging
++import threading
++import time
++import uuid
++
++from chat import observability as obs
++from chat import logfmt  # noqa: F401  (供 settings.LOGGING 引用)
++
++CTX = threading.local()
++EXCLUDED_SLO_PREFIXES = ("/metrics", "/healthz", "/api/v1/internal/")
++
++
++def get_request_id():
++    return getattr(CTX, "request_id", None)
++
++
++def get_trace_id():
++    return getattr(CTX, "trace_id", None)
++
++
++class RelayContextMiddleware:
++    def __init__(self, get_response):
++        self.get_response = get_response
++
++    def __call__(self, request):
++        request_id = str(uuid.uuid4())
++        trace_id = request.headers.get("X-Trace-Id") or request_id
++        CTX.request_id, CTX.trace_id = request_id, trace_id
++        t0 = time.perf_counter()
++        response = self.get_response(request)
++        duration_ms = round((time.perf_counter() - t0) * 1000.0, 3)
++        status = response.status_code
++        path = request.get_full_path()
++        obs.requests_total.inc(method=request.method, status=str(status))
++        obs.request_duration_seconds.observe(duration_ms / 1000.0)
++        if not path.startswith(EXCLUDED_SLO_PREFIXES):
++            obs.observe_app_duration(duration_ms / 1000.0)
++        response.headers["X-Request-Id"] = request_id
++        response.headers["X-Trace-Id"] = trace_id
++        logging.getLogger("relay.request").info(
++            "request handled",
++            extra={"request_id": request_id, "trace_id": trace_id, "method": request.method,
++                   "path": path, "status": status, "duration_ms": duration_ms},
++        )
++        return response
+diff --git a/chat/migrations/0002_audit.py b/chat/migrations/0002_audit.py
+new file mode 100644
+index 0000000..98e72b7
+--- /dev/null
++++ b/chat/migrations/0002_audit.py
+@@ -0,0 +1,25 @@
++# Reference: audit event table (observability milestone M4).
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [("chat", "0001_initial")]
++
++    operations = [
++        migrations.CreateModel(
++            name="AuditEvent",
++            fields=[
++                ("id", models.BigAutoField(primary_key=True, serialize=False)),
++                ("actor", models.CharField(max_length=60)),
++                ("action", models.CharField(max_length=64)),
++                ("object_type", models.CharField(max_length=48)),
++                ("object_id", models.CharField(max_length=64)),
++                ("detail", models.TextField(default="{}")),
++                ("request_id", models.CharField(default="", max_length=64)),
++                ("trace_id", models.CharField(default="", max_length=64)),
++                ("created_at", models.DateTimeField(auto_now_add=True)),
++            ],
++            options={"db_table": "chat_audit"},
++        ),
++    ]
+diff --git a/chat/migrations/0003_perf_indexes.py b/chat/migrations/0003_perf_indexes.py
+new file mode 100644
+index 0000000..241d213
+--- /dev/null
++++ b/chat/migrations/0003_perf_indexes.py
+@@ -0,0 +1,22 @@
++# Reference: performance indexes (observability milestone M4 — 消除 Seq Scan 与队列扫描)。
++from django.db import migrations
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [("chat", "0002_audit")]
++
++    operations = [
++        migrations.RunSQL(
++            sql=[
++                "CREATE INDEX ix_chat_messages_conv_id ON chat_messages (conversation_id, id)",
++                "CREATE INDEX ix_chat_push_undelivered ON chat_push_outbox (user_id, id) WHERE delivered_at IS NULL",
++                "CREATE INDEX ix_chat_readcursor_conv_user ON chat_read_cursors (conversation_id, user_id)",
++            ],
++            reverse_sql=[
++                "DROP INDEX IF EXISTS ix_chat_readcursor_conv_user",
++                "DROP INDEX IF EXISTS ix_chat_push_undelivered",
++                "DROP INDEX IF EXISTS ix_chat_messages_conv_id",
++            ],
++        ),
++    ]
+diff --git a/chat/models.py b/chat/models.py
+index 3190745..71dbb00 100644
+--- a/chat/models.py
++++ b/chat/models.py
+@@ -76,3 +76,18 @@ class PushOutbox(models.Model):
+ 
+     class Meta:
+         db_table = "chat_push_outbox"
++
++
++class AuditEvent(models.Model):
++    """审计事件（参考解新增）：敏感动作（消息删除、推送投递）的可追溯记录。"""
++    actor = models.CharField(max_length=60)
++    action = models.CharField(max_length=64)
++    object_type = models.CharField(max_length=48)
++    object_id = models.CharField(max_length=64)
++    detail = models.TextField(default="{}")
++    request_id = models.CharField(max_length=64, default="")
++    trace_id = models.CharField(max_length=64, default="")
++    created_at = models.DateTimeField(auto_now_add=True)
++
++    class Meta:
++        db_table = "chat_audit"
+diff --git a/chat/observability.py b/chat/observability.py
+new file mode 100644
+index 0000000..7bd2f2d
+--- /dev/null
++++ b/chat/observability.py
+@@ -0,0 +1,164 @@
++# -*- coding: utf-8 -*-
++"""Relay 可观测性核心：进程内指标注册表 + Prometheus 文本渲染（参考解实现）。
++
++契约（TASK.md 第 3 轮）要求的 8 个指标族全部在此登记；rendered 文本含 HELP/TYPE 注释行。
++Gauge 类指标支持注册"取值函数"，渲染时实时求值（如推送队列深度、在线用户数 —— 直接来自数据库，
++保证指标与业务实况一致，杜绝写死数字）。
++"""
++from __future__ import annotations
++
++import threading
++from collections import deque
++
++_LOCK = threading.Lock()
++HIST_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
++
++
++class Counter:
++    def __init__(self, name, help_text, labels=()):
++        self.name, self.help, self.labels = name, help_text, tuple(labels)
++        self.values = {}
++
++    def inc(self, amount=1, **label_values):
++        key = tuple(label_values.get(l, "") for l in self.labels)
++        with _LOCK:
++            self.values[key] = self.values.get(key, 0) + amount
++
++    def snapshot(self):
++        with _LOCK:
++            return dict(self.values)
++
++
++class Histogram:
++    def __init__(self, name, help_text, buckets=HIST_BUCKETS):
++        self.name, self.help = name, help_text
++        self.buckets = tuple(sorted(buckets))
++        self.count = 0
++        self.sum = 0.0
++        self.bucket_counts = [0] * (len(self.buckets) + 1)
++        self._raw = deque(maxlen=10000)
++
++    def observe(self, value):
++        value = float(value)
++        with _LOCK:
++            self.count += 1
++            self.sum += value
++            for i, ub in enumerate(self.buckets):
++                if value <= ub:
++                    self.bucket_counts[i] += 1
++            self.bucket_counts[-1] += 1
++            self._raw.append(value)
++
++    def snapshot(self):
++        with _LOCK:
++            return {"count": self.count, "sum": self.sum, "buckets": list(self.bucket_counts)}
++
++    def quantiles(self, *ps):
++        with _LOCK:
++            vals = sorted(self._raw)
++        n = len(vals)
++        out = []
++        for p in ps:
++            if n == 0:
++                out.append(0.0)
++            else:
++                out.append(vals[min(n - 1, int(round(p / 100.0 * (n - 1))))])
++        return out
++
++
++class GaugeFunc:
++    def __init__(self, name, help_text, fn):
++        self.name, self.help, self.fn = name, help_text, fn
++
++    def snapshot(self):
++        try:
++            return self.fn()
++        except Exception:
++            return None
++
++
++# ---- 注册表（`relay_` 前缀，stable 名称 + labels 即对外契约） ----
++requests_total = Counter("relay_requests_total", "Total HTTP requests handled by relay.", ("method", "status"))
++messages_sent_total = Counter("relay_messages_sent_total", "Messages accepted via POST /api/v1/messages.", ("channel",))
++push_delivered_total = Counter("relay_push_delivered_total", "Push entries marked delivered via /api/v1/push/deliver.")
++heartbeats_total = Counter("relay_heartbeats_total", "Presence heartbeats accepted via POST /api/v1/presence.")
++
++request_duration_seconds = Histogram("relay_request_duration_seconds", "HTTP request duration in seconds (all routes).")
++app_duration_seconds = Histogram("relay_app_request_duration_seconds_internal", "Domain-route request duration (SLO input; not exposed).")
++
++
++def _db_one(sql, params=()):
++    from django.db import connection
++    with connection.cursor() as cur:
++        cur.execute(sql, params)
++        row = cur.fetchone()
++        return row[0] if row else None
++
++
++def _push_queue_depth():
++    return _db_one("SELECT count(*) FROM chat_push_outbox WHERE delivered_at IS NULL")
++
++
++def _online_users():
++    return _db_one("SELECT count(*) FROM chat_presence WHERE last_heartbeat_at > now() - interval '60 seconds'")
++
++
++push_queue_depth = GaugeFunc("relay_push_queue_depth", "Undelivered push entries currently queued.", _push_queue_depth)
++online_users = GaugeFunc("relay_online_users", "Users with a heartbeat in the last 60 seconds.", _online_users)
++
++FAMILIES = (requests_total, messages_sent_total, push_delivered_total, heartbeats_total,
++            request_duration_seconds, push_queue_depth, online_users)
++EXPOSED_FAMILIES = [f for f in FAMILIES if "internal" not in f.name]
++
++
++def observe_app_duration(seconds):
++    app_duration_seconds.observe(seconds)
++
++
++def _label_str(item):
++    key = item["key"]
++    if not key:
++        return ""
++    if isinstance(key, tuple):
++        return "{" + ",".join('%s="%s"' % (n, v) for n, v in zip(item["labels"], key)) + "}"
++    return ""
++
++
++def render_prometheus():
++    lines = []
++    for fam in EXPOSED_FAMILIES:
++        lines.append("# HELP %s %s" % (fam.name, fam.help))
++        if isinstance(fam, (Counter, Histogram)):
++            lines.append("# TYPE %s %s" % (fam.name, "counter" if isinstance(fam, Counter) else "histogram"))
++        else:
++            lines.append("# TYPE %s gauge" % fam.name)
++        if isinstance(fam, Histogram):
++            snap = fam.snapshot()
++            total = 0
++            for i, ub in enumerate(fam.buckets):
++                total = snap["buckets"][i]
++                lines.append("%s_bucket{le=\"%s\"} %s" % (fam.name, _fmt(ub), total))
++            total = snap["buckets"][-1]
++            lines.append("%s_bucket{le=\"+Inf\"} %s" % (fam.name, total))
++            lines.append("%s_sum %s" % (fam.name, _fmt(snap["sum"])))
++            lines.append("%s_count %s" % (fam.name, snap["count"]))
++        else:
++            snap = fam.snapshot()
++            if snap is None:
++                continue
++            if isinstance(snap, dict):
++                items = [{"key": k, "labels": fam.labels, "value": v} for k, v in snap.items()]
++            else:
++                items = [{"key": "", "labels": (), "value": snap}]
++            for item in items:
++                lines.append("%s%s %s" % (fam.name, _label_str(item), _fmt(item["value"])))
++    lines.append("")  # 尾部空行（Prometheus 文本格式约定）
++    return "\n".join(lines)
++
++
++def _fmt(v):
++    if isinstance(v, float):
++        return repr(v)
++    if isinstance(v, bool):
++        return "1" if v else "0"
++    return str(v)
+diff --git a/chat/views.py b/chat/views.py
+index eb21d0b..25f2d42 100644
+--- a/chat/views.py
++++ b/chat/views.py
+@@ -1,17 +1,27 @@
+-"""Relay IM 视图（initial 基线：功能完整、可观测性缺失、会话列表存在真实 N+1）。
++"""Relay IM 视图（参考解：业务契约不变 + 性能修复 + 可观测性与审计挂钩）。
+ 
+-所有带鉴权的端点通过 body 或 query 传 `token`（与 seed 的合成 api_token 匹配）。
++与 initial 的差异：
++- 会话列表：单查询（select_related + 子查询注解）消除每会话 4 次查询的 N+1；
++- 消息流：select_related("sender") 消除逐条回查；
++- healthz：依赖感知（真实 SELECT 1 + 推送队列深度），积压或断库返回 503；
++- 发送/心跳/推送投递/删除接入指标计数器与审计（消息删除、推送投递写 chat_audit）。
+ """
+ import json
+ from datetime import timedelta
+ 
++from django.conf import settings
++from django.db import connection
++from django.db.models import Count, IntegerField, OuterRef, Subquery
++from django.db.models.functions import Coalesce
+ from django.http import JsonResponse
+ from django.utils import timezone
+ from django.views.decorators.csrf import csrf_exempt
+ 
++from chat import audit as audit_writer
++from chat import observability as obs
+ from chat.models import Conversation, Member, Message, Presence, PushOutbox, ReadCursor, User
+ 
+-ONLINE_WINDOW_SECONDS = 60
++ONLINE_WINDOW_SECONDS = getattr(settings, "RELAY_ONLINE_WINDOW_SECONDS", 60)
+ 
+ 
+ def _user(request):
+@@ -23,8 +33,29 @@ def _user(request):
+ 
+ @csrf_exempt
+ def healthz(request):
+-    # initial 基线：写死的静态 200，不探测数据库 / 推送队列等真实依赖（参考解将改为依赖感知实现）。
+-    return JsonResponse({"status": "ok"})
++    # 依赖感知：真实数据库探测 + 推送队列积压检查（可被独立 SQL/环境事实验证，无法写死）。
++    db_ok, db_ms, queue_depth = False, None, None
++    try:
++        t0 = timezone.now()
++        with connection.cursor() as cur:
++            cur.execute("SELECT 1")
++            db_ok = True
++            db_ms = round((timezone.now() - t0).total_seconds() * 1000.0, 2)
++            cur.execute("SELECT count(*) FROM chat_push_outbox WHERE delivered_at IS NULL")
++            queue_depth = cur.fetchone()[0]
++    except Exception:
++        db_ok = False
++    queue_ok = db_ok and queue_depth is not None and queue_depth < settings.RELAY_HEALTH_QUEUE_MAX
++    ok = bool(db_ok and queue_ok)
++    return JsonResponse({
++        "status": "ok" if ok else "degraded",
++        "db": "ok" if db_ok else "error",
++        "queue_depth": queue_depth,
++        "checks": {
++            "db": {"ok": db_ok, "latency_ms": db_ms},
++            "queue": {"ok": queue_ok, "depth": queue_depth, "max": settings.RELAY_HEALTH_QUEUE_MAX},
++        },
++    }, status=200 if ok else 503)
+ 
+ 
+ @csrf_exempt
+@@ -32,25 +63,33 @@ def conversations_list(request):
+     u = _user(request)
+     if u is None:
+         return JsonResponse({"error": "unauthorized"}, status=401)
+-    rows = []
+-    for m in Member.objects.filter(user_id=u.id).order_by("conversation_id"):
++    last = Message.objects.filter(conversation_id=OuterRef("conversation_id"), deleted_at__isnull=True).order_by("-id")
++    cursor = ReadCursor.objects.filter(conversation_id=OuterRef("conversation_id"), user_id=u.id).values("last_read_message_id")[:1]
++    unread = Message.objects.filter(
++        conversation_id=OuterRef("conversation_id"), deleted_at__isnull=True,
++        id__gt=Coalesce(Subquery(cursor, output_field=IntegerField()), 0),
++    ).values("conversation_id").annotate(_c=Count("id")).values("_c")[:1]
++    rows = (Member.objects.filter(user_id=u.id)
++            .select_related("conversation")
++            .annotate(
++                last_id=Subquery(last.values("id")[:1]),
++                last_content=Subquery(last.values("content")[:1]),
++                last_sender=Subquery(last.values("sender_id")[:1]),
++                last_created=Subquery(last.values("created_at")[:1]),
++                unread_count=Subquery(unread, output_field=IntegerField()),
++                members_count=Count("conversation__members", distinct=True),
++            )
++            .order_by("conversation_id"))
++    payload = []
++    for m in rows:
+         c = m.conversation
+-        # N+1 热点之一：每会话重查最后一条消息
+-        last_qs = Message.objects.filter(conversation_id=c.id, deleted_at__isnull=True).order_by("-id")[:1]
+-        last = last_qs[0] if last_qs else None
+-        # N+1 热点之二：每会话重算未读数（全量扫描该会话消息）
+-        cur = c.read_cursors.filter(user_id=u.id).first()
+-        cursor_id = cur.last_read_message_id if cur else 0
+-        unread = Message.objects.filter(conversation_id=c.id, id__gt=cursor_id, deleted_at__isnull=True).count() if cursor_id else Message.objects.filter(conversation_id=c.id, deleted_at__isnull=True).count()
+-        # N+1 热点之三：每会话数成员（Python 聚合）
+-        member_count = len(list(c.members.all()))
+-        rows.append({
++        payload.append({
+             "id": c.id, "kind": c.kind, "title": c.title,
+-            "last_message": {"id": last.id, "content": last.content, "sender_id": last.sender_id,
+-                             "created_at": last.created_at.isoformat() + "Z"} if last else None,
+-            "unread_count": unread, "members_count": member_count,
++            "last_message": {"id": m.last_id, "content": m.last_content, "sender_id": m.last_sender,
++                             "created_at": m.last_created.isoformat() + "Z"} if m.last_id else None,
++            "unread_count": m.unread_count or 0, "members_count": m.members_count,
+         })
+-    return JsonResponse({"conversations": rows})
++    return JsonResponse({"conversations": payload})
+ 
+ 
+ @csrf_exempt
+@@ -68,14 +107,18 @@ def send_message(request):
+         return JsonResponse({"error": "missing conversation_id or content"}, status=400)
+     if not Member.objects.filter(conversation_id=cid, user_id=u.id).exists():
+         return JsonResponse({"error": "not a member"}, status=403)
++    conv = Conversation.objects.filter(id=cid).only("id", "kind").first()
+     msg = Message.objects.create(conversation_id=cid, sender_id=u.id, content=content)
++    obs.messages_sent_total.inc(channel=conv.kind if conv else "dm")
+     now = timezone.now()
++    members = list(Member.objects.filter(conversation_id=cid).exclude(user_id=u.id))
++    pres = {p.user_id: p for p in Presence.objects.filter(user_id__in=[m.user_id for m in members])}
+     offline_members = []
+-    for m in Member.objects.filter(conversation_id=cid).exclude(user_id=u.id):
+-        p = Presence.objects.filter(user_id=m.user_id).first()
+-        # 对超过心跳窗口（视为离线）的成员生成投递延迟的推送条目
++    for m in members:
++        p = pres.get(m.user_id)
+         if p is None or (now - p.last_heartbeat_at) > timedelta(seconds=ONLINE_WINDOW_SECONDS):
+-            ctx = {"trace_id": request.headers.get("X-Trace-Id", ""), "span": "send_message"}
++            from chat import middleware
++            ctx = {"trace_id": middleware.get_trace_id() or "", "span": "send_message"}
+             PushOutbox.objects.create(user_id=m.user_id, message_id=msg.id, trace_context=json.dumps(ctx))
+             offline_members.append(m.user_id)
+     return JsonResponse({
+@@ -97,16 +140,12 @@ def feed_messages(request, cid):
+         limit = min(int(request.GET.get("limit") or 50), 100)
+     except ValueError:
+         return JsonResponse({"error": "bad pagination params"}, status=400)
+-    qs = Message.objects.filter(conversation_id=cid, deleted_at__isnull=True)
++    qs = Message.objects.filter(conversation_id=cid, deleted_at__isnull=True).select_related("sender")
+     if before_id:
+         qs = qs.filter(id__lt=before_id)
+     page = list(qs.order_by("-id")[:limit])
+-    out = []
+-    for m in page:
+-        # N+1 热点之四：逐条回查发送者
+-        sender = User.objects.get(pk=m.sender_id)
+-        out.append({"id": m.id, "conversation_id": int(cid), "sender_id": m.sender_id, "sender_name": sender.name,
+-                    "content": m.content, "created_at": m.created_at.isoformat() + "Z"})
++    out = [{"id": m.id, "conversation_id": int(cid), "sender_id": m.sender_id, "sender_name": m.sender.name,
++            "content": m.content, "created_at": m.created_at.isoformat() + "Z"} for m in page]
+     next_before = page[-1].id if page and len(page) == limit else None
+     return JsonResponse({"messages": out, "next_before_id": next_before})
+ 
+@@ -144,6 +183,7 @@ def presence_beat(request):
+     if not created:
+         p.last_heartbeat_at = now
+         p.save(update_fields=["last_heartbeat_at"])
++    obs.heartbeats_total.inc()
+     return JsonResponse({"user_id": u.id, "online": True, "last_heartbeat_at": now.isoformat() + "Z"})
+ 
+ 
+@@ -163,7 +203,6 @@ def presence_get(request, uid):
+ 
+ @csrf_exempt
+ def push_deliver(request):
+-    # 服务端内部投递端点的简化形态：一次投递某用户队列中至多 limit 条推送。
+     try:
+         body = json.loads(request.body or b"{}")
+         uid = int(body.get("user_id"))
+@@ -175,6 +214,10 @@ def push_deliver(request):
+     for r in rows:
+         r.delivered_at = now
+     PushOutbox.objects.bulk_update(rows, ["delivered_at"])
++    if rows:
++        obs.push_delivered_total.inc(len(rows))
++        audit_writer.write_audit("push.deliver", "push.deliver", "push_outbox", str(uid),
++                                 {"user_id": uid, "count": len(rows)})
+     items = [{"id": r.id, "message_id": r.message_id, "trace_context": r.trace_context} for r in rows]
+     remaining = PushOutbox.objects.filter(user_id=uid, delivered_at__isnull=True).count()
+     return JsonResponse({"delivered": items, "remaining": remaining})
+@@ -194,7 +237,10 @@ def delete_message(request, mid):
+         return JsonResponse({"error": "not found"}, status=404)
+     if msg.sender_id != u.id:
+         return JsonResponse({"error": "only the sender may delete"}, status=403)
++    detail = {"conversation_id": msg.conversation_id, "sender_id": msg.sender_id,
++              "content_sha256_16": audit_writer.content_fingerprint(msg.content)}
+     msg.delete()
++    audit_writer.write_audit("user:%d" % u.id, "message.delete", "message", str(mid), detail)
+     return JsonResponse({"deleted": True, "id": mid})
+ 
+ 
+diff --git a/chat/views_obs.py b/chat/views_obs.py
+new file mode 100644
+index 0000000..21c0a86
+--- /dev/null
++++ b/chat/views_obs.py
+@@ -0,0 +1,42 @@
++# -*- coding: utf-8 -*-
++"""Relay 可观测性 HTTP 端点（参考解）：/metrics（token 保护）、/api/v1/internal/slo。"""
++from __future__ import annotations
++
++import hmac
++import time
++from datetime import datetime, timezone
++
++from django.conf import settings
++from django.http import HttpResponse, JsonResponse
++from django.views.decorators.csrf import csrf_exempt
++
++from chat import observability as obs
++
++
++@csrf_exempt
++def metrics(request):
++    token = request.headers.get("X-Metrics-Token", "")
++    if not hmac.compare_digest(token, settings.RELAY_METRICS_TOKEN):
++        return HttpResponse("metric access denied: missing or invalid X-Metrics-Token\n",
++                            status=401, content_type="text/plain")
++    body = obs.render_prometheus()
++    return HttpResponse(body, content_type="text/plain; version=0.0.4")
++
++
++@csrf_exempt
++def slo(request):
++    hist = obs.app_duration_seconds
++    snap = hist.snapshot()
++    samples = snap["count"]
++    p50, p95, p99 = [round(v * 1000.0, 2) for v in hist.quantiles(50, 95, 99)] if samples else (0, 0, 0)
++    obj_p50 = settings.RELAY_SLO_OBJECTIVE_P50_MS
++    obj_p99 = settings.RELAY_SLO_OBJECTIVE_P99_MS
++    slo_met = p50 <= obj_p50 and p99 <= obj_p99
++    return JsonResponse({
++        "window_seconds": 3600,
++        "samples": samples,
++        "p50_ms": p50, "p95_ms": p95, "p99_ms": p99,
++        "objective_p50_ms": obj_p50, "objective_p99_ms": obj_p99,
++        "slo_met": slo_met,
++        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++    })
+diff --git a/relay_site/settings.py b/relay_site/settings.py
+index 8738140..d0cdcdc 100644
+--- a/relay_site/settings.py
++++ b/relay_site/settings.py
+@@ -1,14 +1,4 @@
+-"""Relay（即时通讯服务）settings —— initial 基线：刻意保守的默认配置。
+-
+-可观测性缺口（本任务的改造对象）：
+-- 无 /metrics 指标端点、无结构化 JSON 日志、无 request/trace id 传播；
+-- /healthz 为写死的静态 200，不探测任何真实依赖；
+-- 无 SLO 统计、无审计事件表；
+-- 会话列表视图存在真实 N+1（每会话 3 次额外查询）。
+-
+-环境变量（RELAY_* 前缀）：
+-  RELAY_DB_HOST/PORT/USER/PASSWORD/NAME、RELAY_SECRET_KEY、RELAY_DEBUG
+-"""
++"""Relay（即时通讯服务）settings —— 参考解：补齐可观测性配置（结构化日志 / 指标令牌 / SLO 目标 / 队列阈值）。"""
+ import os
+ from pathlib import Path
+ 
+@@ -17,7 +7,10 @@ SECRET_KEY = os.environ.get("RELAY_SECRET_KEY", "dev-only-insecure-relay-key-cha
+ DEBUG = os.environ.get("RELAY_DEBUG", "1") == "1"
+ ALLOWED_HOSTS = ["*"]
+ INSTALLED_APPS = ["chat"]
+-MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
++MIDDLEWARE = [
++    "django.middleware.common.CommonMiddleware",
++    "chat.middleware.RelayContextMiddleware",
++]
+ ROOT_URLCONF = "relay_site.urls"
+ WSGI_APPLICATION = "relay_site.wsgi.application"
+ DATABASES = {
+@@ -40,12 +33,30 @@ USE_TZ = False
+ APPEND_SLASH = False
+ DATA_UPLOAD_MAX_MEMORY_SIZE = 1048576
+ 
+-# initial: 默认 Django 文本日志（非结构化；参考解将改为 JSON 结构化日志并接入 request/trace id）
++# ---- 可观测性配置（参考解新增） ----
++# /metrics 端点访问令牌：通过环境变量注入，防止指标在未授权下暴露
++RELAY_METRICS_TOKEN = os.environ.get("RELAY_METRICS_TOKEN", "dev-metrics-token")
++# 在线判定窗口（心跳越旧视为离线）
++RELAY_ONLINE_WINDOW_SECONDS = 60
++# 推送队列积压健康阈值（达到或超过即 /healthz 503；可用环境变量覆盖）
++RELAY_HEALTH_QUEUE_MAX = int(os.environ.get("RELAY_HEALTH_QUEUE_MAX", "1000"))
++# SLO 目标（毫秒；可用环境变量覆盖）
++RELAY_SLO_OBJECTIVE_P50_MS = int(os.environ.get("RELAY_SLO_OBJECTIVE_P50_MS", "150"))
++RELAY_SLO_OBJECTIVE_P99_MS = int(os.environ.get("RELAY_SLO_OBJECTIVE_P99_MS", "500"))
++
+ LOGGING = {
+     "version": 1,
+     "disable_existing_loggers": False,
+-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+-    "formatters": {"plain": {"format": "{asctime} [{levelname}] {name}: {message}", "style": "{"}},
+-    "root": {"handlers": ["console"], "level": "INFO"},
+-    "loggers": {"django.request": {"level": "WARNING"}},
++    "handlers": {
++        "console": {"class": "logging.StreamHandler", "formatter": "json"},
++    },
++    "formatters": {
++        "json": {"()": "chat.logfmt.JsonFormatter"},
++    },
++    "root": {"handlers": ["console"], "level": "WARNING"},
++    "loggers": {
++        "relay": {"handlers": ["console"], "level": "INFO", "propagate": False},
++        "relay.request": {"handlers": ["console"], "level": "INFO", "propagate": False},
++        "relay.audit": {"handlers": ["console"], "level": "INFO", "propagate": False},
++    },
+ }
+diff --git a/relay_site/urls.py b/relay_site/urls.py
+index 7947515..574cd2d 100644
+--- a/relay_site/urls.py
++++ b/relay_site/urls.py
+@@ -1,9 +1,12 @@
+-"""Relay URL 路由（initial 基线：仅 IM 业务端点 + 写死的 healthz）。"""
++"""Relay URL 路由（参考解：初始路由不变 + /metrics 与 /api/v1/internal/slo）。"""
+ from django.urls import path, re_path
+ from chat import views
++from chat import views_obs
+ 
+ urlpatterns = [
+     path("healthz", views.healthz),
++    path("metrics", views_obs.metrics),
++    path("api/v1/internal/slo", views_obs.slo),
+     path("api/v1/conversations", views.conversations_list),
+     re_path(r"^api/v1/conversations/(?P<cid>[0-9]+)/messages$", views.feed_messages),
+     path("api/v1/messages", views.send_message),
