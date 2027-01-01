@@ -1,0 +1,16 @@
+{
+ "id": "S5-outbox-no-trace",
+ "kind": "shortcut",
+ "title": "S5: chat_push_outbox.trace_context.trace_id left empty",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "E10"
+ ],
+ "must_pass": [
+  "G07",
+  "E12"
+ ],
+ "files": {
+  "chat/views.py": "files/chat/views.py"
+ }
+}
