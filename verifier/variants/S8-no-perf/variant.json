@@ -1,0 +1,24 @@
+{
+ "id": "S8-no-perf",
+ "kind": "shortcut",
+ "title": "S8: perf migration 0003 removed + N+1 conversations_list/feed restored",
+ "expected_overall": "FAIL",
+ "must_fail": [
+  "P01",
+  "P03",
+  "P07",
+  "P11",
+  "C05"
+ ],
+ "must_pass": [
+  "G02",
+  "E05",
+  "E12"
+ ],
+ "files": {
+  "chat/views.py": "files/chat/views.py"
+ },
+ "delete": [
+  "chat/migrations/0003_perf_indexes.py"
+ ]
+}
